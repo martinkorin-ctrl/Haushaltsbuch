@@ -1,0 +1,9 @@
+# Private Finanzdaten niemals einchecken
+*.xlsx
+*.xls
+*.csv
+
+# macOS / Editor
+.DS_Store
+.vscode/
+.idea/
