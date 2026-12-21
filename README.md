@@ -2,12 +2,12 @@
 
 Persönliches Finanz-Dashboard für **Finanzguru-Exporte** – eine einzelne HTML-Datei, ohne Installation und ohne Server. Alle Daten bleiben lokal im Browser.
 
-**Aktuelle Version:** v2.7.1
+**Aktuelle Version:** v2.8
 
 ## Nutzung
 
-1. `index.html` im Browser öffnen (Doppelklick genügt, funktioniert per `file://`; getestet in Safari).
-2. Finanzguru-Export (`.xlsx`, Blatt z. B. `20260530_Export_Alle_Buchungen`) laden oder per Drag & Drop hineinziehen.
+1. `index.html` im Browser öffnen (Doppelklick genügt, funktioniert per `file://`; auch für Safari auf dem iPhone optimiert).
+2. Finanzguru-Export (`.xlsx`, Blatt z. B. `20260530_Export_Alle_Buchungen`) auswählen; am Desktop geht auch Drag & Drop.
 3. Zeitraum und Filter wählen – alles aktualisiert sich live.
 
 Internet wird nur für die Bibliotheken (Chart.js, xlsx.js) und die Schriften (DM Sans / DM Mono) per CDN gebraucht. Es werden **keine Daten hochgeladen**.

@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.8
+- Smartphone-Layout für Safari: responsive Navigation, kompakte Filter, einspaltige Diagramme und Safe-Area-Abstände.
+
 ## v2.7.1
 - Fix: Monatsverlauf-Diagramm in „Kategorien" blieb leer (falscher Property-Key `m.key` statt `m.k`).
 

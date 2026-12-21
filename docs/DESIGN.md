@@ -1,6 +1,6 @@
 # Design-System
 
-Kompakter Design-Prompt (Stand v2.7.1) – auch nutzbar, um das Look & Feel in einer neuen Session oder einem anderen Tool nachzubauen.
+Kompakter Design-Prompt (Stand v2.8) – auch nutzbar, um das Look & Feel in einer neuen Session oder einem anderen Tool nachzubauen.
 
 ```
 Baue oder erweitere eine Single-File-HTML-Finanz-App („Haushaltsbuch"; Chart.js + xlsx.js per CDN, kein Build, läuft per file:// in Safari) in folgendem Design:
@@ -24,4 +24,7 @@ Details öffnen inline als Panel mit Teal-Rand — kein position:fixed, außer k
 
 CHARTS (Chart.js 4, responsive)
 Raster/Ticks sehr dezent (Tick-Font 10 px); Tooltips in Kartenfarbe mit 1-px-Rand, Beträge in €. Säulen: Radius 3–4 px, 60–80 % Deckkraft (Einnahmen Teal, Ausgaben Rot, Saldo Blau). Linien: 2 px, tension ≈ .4, kleine Punkte, optional Flächenfüllung. Gestapelte Säulen: je Hauptkategorie eine Farbfamilie, Unterkategorien als Abstufungen dunkel→hell, dazu Pill-Legende unter dem Chart. Torten als Doughnut ohne Rand, Legende rechts.
+
+MOBIL (Safari/iPhone)
+Bei schmalen Viewports horizontal scrollbare Tab-Leiste, kompakter zweispaltiger Filterbereich und einspaltige Chart-Karten. Eingaben mindestens 16 px (Safari verhindert so unerwünschtes Zoom beim Fokussieren); Touch-Ziele mindestens 38–44 px. Inhalte dürfen nicht die Viewportbreite sprengen, Tabellen und lange Monats-/Kategorieansichten dürfen horizontal scrollen. Safe-Area-Ränder und dynamische Viewport-Höhe berücksichtigen.
 ```

@@ -2,8 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Haushaltsbuch – Finanzguru v2.7.1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>Haushaltsbuch – Finanzguru v2.8</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -316,6 +316,79 @@ input[type="date"].filter-input{color-scheme:dark}.light input[type="date"].filt
 .ms-footer{display:flex;justify-content:space-between;padding:6px 10px;border-top:1px solid var(--border);background:var(--bg3)}
 .ms-footer-btn{background:none;border:none;color:var(--muted);font-size:11px;padding:2px 6px;border-radius:4px}
 .ms-footer-btn:hover{color:var(--teal);background:var(--bg4)}
+
+@media(max-width:700px){
+  #app{height:100vh;height:100dvh;min-height:0}
+  header{
+    height:auto;min-height:52px;gap:8px;padding:max(7px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 7px max(10px,env(safe-area-inset-left))
+  }
+  .header-left{min-width:0;gap:6px}
+  .header-title{font-size:14px;white-space:nowrap}
+  .header-file{display:none}
+  header>div:last-of-type{gap:5px;flex-shrink:0}
+  #theme-toggle,.header-btn{min-height:38px;padding:6px 9px;white-space:nowrap}
+  #theme-label{display:none}
+  nav{padding:0 6px;gap:0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  .nav-btn{min-height:44px;padding:11px 12px;font-size:12px}
+  .filters{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+    padding:8px 10px;align-items:stretch
+  }
+  .filter-group{min-width:0;flex-direction:column;align-items:stretch;gap:3px}
+  .filter-label{font-size:10px}
+  .filter-select,.filter-input,.ms-trigger{
+    width:100%;min-width:0;max-width:none;min-height:38px;padding:8px;font-size:16px
+  }
+  .ms-trigger{padding-right:26px}
+  #date-range-group{grid-column:1/-1;flex-direction:row;align-items:center;gap:5px}
+  #date-range-group .filter-label{flex:0 0 auto}
+  #date-range-group .filter-input{flex:1;min-width:0!important}
+  #f-search{grid-column:1/-1}
+  .filter-reset{min-height:38px}
+  .filter-count{grid-column:1/-1;margin:0;text-align:right}
+  .ms-dropdown{width:min(280px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
+  #ms-haupt .ms-dropdown,#ms-tag .ms-dropdown{left:auto;right:0}
+  .ms-search{font-size:16px}
+  #fp-bar{padding:8px 10px!important;align-items:flex-start!important}
+  #fp-save-btn{min-height:38px}
+  main{min-height:0;padding:14px 12px max(18px,env(safe-area-inset-bottom))}
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px}
+  .stat-card{min-width:0;padding:14px 12px;border-radius:12px}
+  .stat-label{font-size:10px}
+  .stat-value{font-size:clamp(16px,5vw,20px);overflow-wrap:anywhere}
+  .chart-grid-2{grid-template-columns:minmax(0,1fr)}
+  .chart-card{min-width:0;padding:16px 13px;border-radius:12px}
+  .chart-toggles{overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch}
+  .toggle-btn{flex-shrink:0;padding:8px 12px}
+  #trend-toggle{margin-left:0!important}
+  .tag-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .tag-card{min-width:0;padding:12px}
+  .matrix-wrap{max-height:none;overflow-y:visible;-webkit-overflow-scrolling:touch}
+  .matrix-table .col-haupt{min-width:112px;max-width:112px}
+  .matrix-table .col-unter{left:112px;min-width:104px;max-width:104px}
+  #matrix-detail-header,#yoy-detail-header{gap:8px;padding:12px}
+  #matrix-detail-title,#yoy-detail-title{min-width:0;overflow-wrap:anywhere}
+  #matrix-detail-body,#yoy-detail-body{padding:6px 12px}
+  .empty{padding:40px 16px}
+  #upload-screen{min-height:100vh;min-height:100dvh;padding:24px 18px;gap:18px}
+  .upload-title{font-size:clamp(30px,9vw,36px)}
+  .upload-sub{font-size:14px}
+  .upload-btn{width:100%;max-width:360px;min-height:52px;padding:14px 20px}
+  .upload-drop{width:100%;max-width:360px;padding:24px 16px}
+}
+
+@media(max-width:380px){
+  header{padding-right:max(7px,env(safe-area-inset-right));padding-left:max(7px,env(safe-area-inset-left))}
+  .header-left{gap:4px}
+  .header-logo{font-size:18px}
+  .header-title{font-size:13px}
+  header>div:last-of-type{gap:3px}
+  #theme-toggle,.header-btn{padding:6px}
+  .nav-btn{padding-right:10px;padding-left:10px}
+  .stat-card{padding:13px 10px}
+  .tag-grid{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -324,7 +397,7 @@ input[type="date"].filter-input{color-scheme:dark}.light input[type="date"].filt
 <div id="upload-screen">
   <div class="upload-icon">📊</div>
   <h1 class="upload-title">Haushaltsbuch</h1>
-  <p class="upload-sub">Lade deine Finanzguru-Exportdatei (.xlsx) hoch und analysiere deine Finanzen interaktiv — alle Daten bleiben lokal auf deinem Mac.</p>
+  <p class="upload-sub">Lade deine Finanzguru-Exportdatei (.xlsx) hoch und analysiere deine Finanzen interaktiv — alle Daten bleiben lokal auf deinem Gerät.</p>
   <button class="upload-btn" onclick="document.getElementById('file-input').click()">XLSX-Datei öffnen</button>
   <div class="upload-drop" id="drop-zone">oder Datei hier hineinziehen</div>
   <p id="error-msg">Fehler beim Laden der Datei.</p>
@@ -337,7 +410,7 @@ input[type="date"].filter-input{color-scheme:dark}.light input[type="date"].filt
   <header>
     <div class="header-left">
       <span class="header-logo">⬡</span>
-      <span class="header-title">Haushaltsbuch</span><span style="background:var(--bg4);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:10px;padding:2px 7px;font-family:var(--mono);letter-spacing:.3px">v2.7.1</span>
+      <span class="header-title">Haushaltsbuch</span><span style="background:var(--bg4);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:10px;padding:2px 7px;font-family:var(--mono);letter-spacing:.3px">v2.8</span>
       <span class="header-file" id="header-file"></span>
     </div>
     <div style="display:flex;align-items:center;gap:8px">
