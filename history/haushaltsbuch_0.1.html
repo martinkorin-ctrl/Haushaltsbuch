@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Haushaltsbuch – Finanzguru</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060D1A;--bg2:#0B1629;--bg3:#0F172A;--bg4:#1E293B;--border:#1E293B;
+  --text:#F1F5F9;--muted:#64748B;--dim:#94A3B8;--subtle:#CBD5E1;
+  --teal:#2DD4BF;--red:#F43F5E;--blue:#3B82F6;--amber:#F59E0B;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;display:flex;flex-direction:column}
+button{font-family:var(--font);cursor:pointer}
+select{font-family:var(--font)}
+input{font-family:var(--font)}
+
+/* ── Upload screen ── */
+#upload-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:40px}
+.upload-icon{font-size:72px;line-height:1}
+.upload-title{font-size:36px;font-weight:700;letter-spacing:-1px;background:linear-gradient(135deg,var(--teal),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.upload-sub{color:var(--muted);font-size:15px;line-height:1.7;text-align:center;max-width:420px}
+.upload-btn{background:linear-gradient(135deg,var(--teal),#0EA5E9);border:none;border-radius:14px;color:#fff;padding:18px 44px;font-size:16px;font-weight:700;box-shadow:0 0 40px rgba(45,212,191,.3);transition:opacity .2s}
+.upload-btn:hover{opacity:.88}
+.upload-drop{border:2px dashed var(--bg4);border-radius:20px;padding:40px 60px;text-align:center;color:var(--muted);font-size:13px;transition:border-color .2s,background .2s;margin-top:8px}
+.upload-drop.dragover{border-color:var(--teal);background:rgba(45,212,191,.06)}
+.upload-note{color:#334155;font-size:12px}
+#error-msg{color:var(--red);font-size:13px;display:none}
+
+/* ── App shell ── */
+#app{display:none;flex-direction:column;height:100vh;overflow:hidden}
+header{background:var(--bg2);border-bottom:1px solid var(--border);height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;flex-shrink:0}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-logo{color:var(--teal);font-size:20px}
+.header-title{font-weight:700;font-size:15px;letter-spacing:-.3px}
+.header-file{color:#334155;font-size:12px;margin-left:4px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.header-btn{background:var(--bg4);border:none;border-radius:8px;color:var(--dim);padding:6px 14px;font-size:12px}
+.header-btn:hover{background:#293548}
+nav{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;gap:2px;padding:0 14px;flex-shrink:0;overflow-x:auto}
+.nav-btn{background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);padding:12px 16px;font-size:13px;font-weight:500;white-space:nowrap;transition:color .2s,border-color .2s}
+.nav-btn:hover{color:var(--dim)}
+.nav-btn.active{border-bottom-color:var(--teal);color:var(--teal)}
+
+/* ── Filters ── */
+.filters{background:var(--bg3);border-bottom:1px solid var(--border);padding:9px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex-shrink:0}
+.filter-group{display:flex;align-items:center;gap:6px}
+.filter-label{color:#475569;font-size:11px}
+.filter-select{background:var(--bg4);border:1px solid #334155;border-radius:8px;color:var(--text);padding:5px 8px;font-size:12px;outline:none}
+.filter-input{background:var(--bg4);border:1px solid #334155;border-radius:8px;color:var(--text);padding:5px 10px;font-size:12px;outline:none;min-width:110px}
+.filter-input::placeholder{color:var(--muted)}
+.filter-reset{background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);border-radius:8px;color:var(--red);padding:5px 10px;font-size:12px}
+.filter-count{margin-left:auto;color:#475569;font-size:12px}
+
+/* ── Main content ── */
+main{flex:1;overflow-y:auto;padding:22px 18px}
+
+/* ── Stat cards ── */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:24px}
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:18px 20px;position:relative;overflow:hidden}
+.stat-bar{position:absolute;top:0;left:0;right:0;height:3px}
+.stat-label{color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.5px;margin-bottom:8px}
+.stat-value{font-size:22px;font-weight:700;font-family:var(--mono)}
+
+/* ── Chart cards ── */
+.chart-grid{display:grid;gap:18px}
+.chart-grid-2{grid-template-columns:1fr 1fr}
+.chart-card{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:20px 18px}
+.chart-title{color:var(--dim);font-size:11px;font-weight:600;letter-spacing:.5px;margin-bottom:16px;text-transform:uppercase}
+.chart-wrap{position:relative}
+
+/* ── Chart type toggles ── */
+.chart-toggles{display:flex;gap:8px;margin-bottom:18px}
+.toggle-btn{background:var(--bg4);border:1px solid #334155;border-radius:8px;color:var(--dim);padding:6px 16px;font-size:12px;transition:all .2s}
+.toggle-btn.active{background:rgba(45,212,191,.12);border-color:var(--teal);color:var(--teal)}
+
+/* ── Tag cards ── */
+.tag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:20px}
+.tag-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.tag-header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.tag-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.tag-name{font-weight:600;font-size:13px}
+.tag-count{margin-left:auto;color:#475569;font-size:11px}
+.tag-row{display:flex;justify-content:space-between;font-size:12px;padding:2px 0}
+.tag-row-divider{border-top:1px solid var(--border);margin-top:4px;padding-top:4px}
+
+/* ── Table ── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:10px 12px;text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--bg3);position:sticky;top:0}
+td{padding:8px 12px;border-bottom:1px solid #131E30}
+tr:hover td{background:var(--bg3)}
+.td-date{color:var(--dim);white-space:nowrap;font-family:var(--mono);font-size:11px}
+.td-text{color:var(--subtle);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td-cat{color:var(--dim)}
+.td-amt{text-align:right;font-family:var(--mono);font-weight:600;white-space:nowrap}
+.td-amt.pos{color:var(--teal)}
+.td-amt.neg{color:var(--red)}
+.tag-pill{background:var(--bg4);border-radius:4px;padding:2px 6px;font-size:10px;color:var(--dim);margin:1px}
+.table-note{text-align:center;color:#475569;padding:14px;font-size:12px}
+
+/* ── Date inputs ── */
+input[type="date"].filter-input{color-scheme:dark}
+input[type="date"].filter-input::-webkit-calendar-picker-indicator{filter:invert(0.5)}
+
+/* ── Empty ── */
+.empty{text-align:center;color:#475569;padding:60px;font-size:14px}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#1E293B;border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- Upload screen -->
+<div id="upload-screen">
+  <div class="upload-icon">📊</div>
+  <h1 class="upload-title">Haushaltsbuch</h1>
+  <p class="upload-sub">Lade deine Finanzguru-Exportdatei (.xlsx) hoch und analysiere deine Finanzen interaktiv — alle Daten bleiben lokal auf deinem Mac.</p>
+  <button class="upload-btn" onclick="document.getElementById('file-input').click()">XLSX-Datei öffnen</button>
+  <div class="upload-drop" id="drop-zone">oder Datei hier hineinziehen</div>
+  <p id="error-msg">Fehler beim Laden der Datei.</p>
+  <p class="upload-note">Keine Internetverbindung nötig · Nichts wird hochgeladen</p>
+  <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none"/>
+</div>
+
+<!-- App -->
+<div id="app">
+  <header>
+    <div class="header-left">
+      <span class="header-logo">⬡</span>
+      <span class="header-title">Haushaltsbuch</span>
+      <span class="header-file" id="header-file"></span>
+    </div>
+    <button class="header-btn" onclick="document.getElementById('file-input2').click()">Neue Datei</button>
+    <input type="file" id="file-input2" accept=".xlsx,.xls" style="display:none"/>
+  </header>
+
+  <nav>
+    <button class="nav-btn active" data-view="dashboard">⬡ Dashboard</button>
+    <button class="nav-btn" data-view="zeitverlauf">📈 Zeitverlauf</button>
+    <button class="nav-btn" data-view="kategorien">🏷️ Kategorien</button>
+    <button class="nav-btn" data-view="tags">🔖 Tags</button>
+    <button class="nav-btn" data-view="buchungen">📋 Buchungen</button>
+  </nav>
+
+  <div class="filters">
+    <div class="filter-group">
+      <span class="filter-label">Zeitraum</span>
+      <select class="filter-select" id="f-preset">
+        <option value="alle">Alle</option>
+        <option value="letzterMonat">Letzter Monat</option>
+        <option value="letzteHalbesJahr">Letztes halbes Jahr</option>
+        <option value="laufendesJahr">Laufendes Jahr</option>
+        <option value="letzte12Monate">Letzte 12 Monate</option>
+        <option value="custom">Eigener Zeitraum…</option>
+      </select>
+    </div>
+    <div class="filter-group" id="date-range-group" style="display:none">
+      <span class="filter-label">Von</span>
+      <input type="date" class="filter-input" id="f-date-from" style="min-width:130px"/>
+      <span class="filter-label">Bis</span>
+      <input type="date" class="filter-input" id="f-date-to" style="min-width:130px"/>
+    </div>
+    <div class="filter-group"><span class="filter-label">Konto</span><select class="filter-select" id="f-konto"></select></div>
+    <div class="filter-group"><span class="filter-label">Hauptkat.</span><select class="filter-select" id="f-haupt"></select></div>
+    <div class="filter-group"><span class="filter-label">Unterkat.</span><select class="filter-select" id="f-unter"></select></div>
+    <div class="filter-group"><span class="filter-label">Tag</span><select class="filter-select" id="f-tag"></select></div>
+    <div class="filter-group"><span class="filter-label">Umsatzart</span><select class="filter-select" id="f-umsatzart"></select></div>
+    <input class="filter-input" id="f-search" placeholder="Suche…"/>
+    <button class="filter-reset" id="filter-reset-btn" style="display:none">✕ Filter zurücksetzen</button>
+    <span class="filter-count" id="filter-count"></span>
+  </div>
+
+  <main id="main-content"></main>
+</div>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────
+const COLORS = ['#2DD4BF','#F59E0B','#EF4444','#8B5CF6','#3B82F6','#10B981','#F97316','#EC4899','#6366F1','#84CC16','#14B8A6','#FBBF24','#F43F5E','#A78BFA','#60A5FA'];
+const MONTHS = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const TEAL='#2DD4BF', RED='#F43F5E', BLUE='#3B82F6';
+
+// ── State ──────────────────────────────────────────────────────────────────
+let allRows = [], filtered = [];
+let currentView = 'dashboard';
+let chartType = 'bar';
+let charts = {};
+let filters = { preset:'alle', dateFrom:'', dateTo:'', konto:'alle', haupt:'alle', unter:'alle', tag:'alle', umsatzart:'alle', search:'' };
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function fmt(n){ return new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n||0); }
+function fmtShort(n){ const a=Math.abs(n); return (n<0?'-':'')+( a>=1000?(a/1000).toFixed(1)+'k' : a.toFixed(0) )+'€'; }
+
+function parseGermanNum(v){
+  if(v===null||v===undefined||v==='') return 0;
+  if(typeof v==='number') return v;
+  return parseFloat(String(v).replace(/\./g,'').replace(',','.'))||0;
+}
+
+function parseDate(v){
+  if(!v) return null;
+  if(v instanceof Date) return v;
+  if(typeof v==='number'){
+    const d=XLSX.SSF.parse_date_code(v);
+    if(d) return new Date(d.y,d.m-1,d.d);
+  }
+  const m=String(v).match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if(m) return new Date(+m[3],+m[2]-1,+m[1]);
+  const d=new Date(v); return isNaN(d)?null:d;
+}
+
+function destroyCharts(){
+  Object.values(charts).forEach(c=>{ try{c.destroy()}catch(e){} });
+  charts={};
+}
+
+function unique(arr){ return [...new Set(arr)].filter(Boolean).sort(); }
+
+// ── File loading ───────────────────────────────────────────────────────────
+function loadFile(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array',cellDates:false});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const raw=XLSX.utils.sheet_to_json(ws,{defval:''});
+      allRows=raw.map((r,i)=>{
+        const date=parseDate(r['Buchungstag']);
+        const betrag=parseGermanNum(r['Betrag']);
+        const ab=parseGermanNum(r['Analyse-Betrag'])||betrag;
+        const tags=r['Tags']?String(r['Tags']).split(/[,;|]/).map(t=>t.trim()).filter(Boolean):[];
+        return{id:i,date,year:date?date.getFullYear():null,month:date?date.getMonth():null,
+          konto:String(r['Name Referenzkonto']||''),betrag,analyseBetrag:ab,
+          beguenstigter:String(r['Beguenstigter/Auftraggeber']||''),
+          verwendungszweck:String(r['Verwendungszweck']||''),
+          hauptkat:String(r['Analyse-Hauptkategorie']||'—'),
+          unterkat:String(r['Analyse-Unterkategorie']||'—'),
+          umsatzart:String(r['Analyse-Umsatzart']||''),
+          umbuchung:String(r['Analyse-Umbuchung']||''),
+          tags,notiz:String(r['Notiz']||'')};
+      }).filter(r=>r.date);
+      document.getElementById('header-file').textContent=file.name;
+      filters={preset:'alle',dateFrom:'',dateTo:'',konto:'alle',haupt:'alle',unter:'alle',tag:'alle',umsatzart:'alle',search:''};
+      document.getElementById('upload-screen').style.display='none';
+      document.getElementById('app').style.display='flex';
+      buildFilters();
+      applyFilters();
+      render();
+    }catch(ex){
+      const el=document.getElementById('error-msg');
+      el.textContent='Fehler: '+ex.message; el.style.display='block';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ── Filter building ────────────────────────────────────────────────────────
+function buildFilters(){
+  const konten=unique(allRows.map(r=>r.konto));
+  const hauptkats=unique(allRows.map(r=>r.hauptkat).filter(k=>k&&k!=='—'));
+  const umsatzarten=unique(allRows.map(r=>r.umsatzart));
+  const allTags=unique([...new Set(allRows.flatMap(r=>r.tags))]);
+
+  fillSelect('f-konto',['alle',...konten]);
+  fillSelect('f-haupt',['alle',...hauptkats]);
+  fillSelect('f-unter',['alle']);
+  fillSelect('f-tag',['alle',...allTags]);
+  fillSelect('f-umsatzart',['alle',...umsatzarten]);
+}
+
+function fillSelect(id,opts,getVal,getLabel){
+  const sel=document.getElementById(id);
+  sel.innerHTML='';
+  opts.forEach(o=>{
+    const opt=document.createElement('option');
+    opt.value=getVal?getVal(o):(o==='alle'?'alle':o);
+    opt.textContent=getLabel?getLabel(o):(o==='alle'?'Alle':o);
+    sel.appendChild(opt);
+  });
+}
+
+function updateUnterFilter(){
+  const src=filters.haupt==='alle'?allRows:allRows.filter(r=>r.hauptkat===filters.haupt);
+  const unter=unique(src.map(r=>r.unterkat).filter(k=>k&&k!=='—'));
+  fillSelect('f-unter',['alle',...unter]);
+  document.getElementById('f-unter').value='alle';
+  filters.unter='alle';
+}
+
+// ── Date preset helper ─────────────────────────────────────────────────────
+function presetRange(preset){
+  const now=new Date();
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(preset==='letzterMonat'){
+    const fm=new Date(today.getFullYear(),today.getMonth()-1,1);
+    const lm=new Date(today.getFullYear(),today.getMonth(),0);
+    return{from:fm,to:lm};
+  }
+  if(preset==='letzteHalbesJahr'){
+    const fm=new Date(today.getFullYear(),today.getMonth()-6,1);
+    return{from:fm,to:today};
+  }
+  if(preset==='laufendesJahr'){
+    return{from:new Date(today.getFullYear(),0,1),to:today};
+  }
+  if(preset==='letzte12Monate'){
+    const fm=new Date(today.getFullYear()-1,today.getMonth()+1,1);
+    return{from:fm,to:today};
+  }
+  return null;
+}
+
+// ── Apply filters ──────────────────────────────────────────────────────────
+function applyFilters(){
+  let fromDate=null, toDate=null;
+  if(filters.preset!=='alle'&&filters.preset!=='custom'){
+    const r=presetRange(filters.preset);
+    if(r){fromDate=r.from;toDate=r.to;}
+  } else if(filters.preset==='custom'){
+    if(filters.dateFrom) fromDate=new Date(filters.dateFrom);
+    if(filters.dateTo){ toDate=new Date(filters.dateTo); toDate.setHours(23,59,59); }
+  }
+
+  filtered=allRows.filter(r=>{
+    if(fromDate&&r.date<fromDate) return false;
+    if(toDate&&r.date>toDate) return false;
+    if(filters.konto!=='alle'&&r.konto!==filters.konto) return false;
+    if(filters.haupt!=='alle'&&r.hauptkat!==filters.haupt) return false;
+    if(filters.unter!=='alle'&&r.unterkat!==filters.unter) return false;
+    if(filters.tag!=='alle'&&!r.tags.includes(filters.tag)) return false;
+    if(filters.umsatzart!=='alle'&&r.umsatzart!==filters.umsatzart) return false;
+    if(filters.search){
+      const q=filters.search.toLowerCase();
+      if(!r.beguenstigter.toLowerCase().includes(q)&&!r.verwendungszweck.toLowerCase().includes(q)&&!r.notiz.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+  document.getElementById('filter-count').textContent=filtered.length+' Buchungen';
+  const active=[filters.preset!=='alle',filters.konto!=='alle',filters.haupt!=='alle',filters.unter!=='alle',filters.tag!=='alle',filters.umsatzart!=='alle',filters.search!==''].filter(Boolean).length;
+  document.getElementById('filter-reset-btn').style.display=active?'inline-block':'none';
+}
+
+// ── Aggregations ───────────────────────────────────────────────────────────
+function totals(){
+  const ein=filtered.filter(r=>r.analyseBetrag>0).reduce((s,r)=>s+r.analyseBetrag,0);
+  const aus=filtered.filter(r=>r.analyseBetrag<0).reduce((s,r)=>s+r.analyseBetrag,0);
+  return{einnahmen:ein,ausgaben:aus,saldo:ein+aus};
+}
+
+function byHaupt(){
+  const m={};
+  filtered.forEach(r=>{
+    const k=r.hauptkat||'—';
+    if(!m[k]) m[k]={name:k,ein:0,aus:0};
+    r.analyseBetrag>0?m[k].ein+=r.analyseBetrag:m[k].aus+=r.analyseBetrag;
+  });
+  return Object.values(m).sort((a,b)=>a.aus-b.aus);
+}
+
+function byUnter(){
+  const m={};
+  filtered.forEach(r=>{
+    const k=r.unterkat||'—';
+    if(!m[k]) m[k]={name:k,ein:0,aus:0};
+    r.analyseBetrag>0?m[k].ein+=r.analyseBetrag:m[k].aus+=r.analyseBetrag;
+  });
+  return Object.values(m).sort((a,b)=>a.aus-b.aus);
+}
+
+function byMonthData(){
+  const m={};
+  filtered.forEach(r=>{
+    if(r.year===null) return;
+    const k=`${r.year}-${String(r.month+1).padStart(2,'0')}`;
+    if(!m[k]) m[k]={k,label:`${MONTHS[r.month]} ${r.year}`,ein:0,aus:0,saldo:0};
+    r.analyseBetrag>0?m[k].ein+=r.analyseBetrag:m[k].aus+=r.analyseBetrag;
+    m[k].saldo+=r.analyseBetrag;
+  });
+  return Object.values(m).sort((a,b)=>a.k.localeCompare(b.k));
+}
+
+function byYearData(){
+  const m={};
+  filtered.forEach(r=>{
+    const k=String(r.year);
+    if(!m[k]) m[k]={k,ein:0,aus:0,saldo:0};
+    r.analyseBetrag>0?m[k].ein+=r.analyseBetrag:m[k].aus+=r.analyseBetrag;
+    m[k].saldo+=r.analyseBetrag;
+  });
+  return Object.values(m).sort((a,b)=>a.k.localeCompare(b.k));
+}
+
+function byTagData(){
+  const m={};
+  filtered.forEach(r=>{
+    r.tags.forEach(t=>{
+      if(!m[t]) m[t]={name:t,ein:0,aus:0,gesamt:0,count:0};
+      r.analyseBetrag>0?m[t].ein+=r.analyseBetrag:m[t].aus+=r.analyseBetrag;
+      m[t].gesamt+=r.analyseBetrag; m[t].count++;
+    });
+  });
+  return Object.values(m).sort((a,b)=>a.aus-b.aus);
+}
+
+// ── Chart helpers ──────────────────────────────────────────────────────────
+const gridColor='rgba(30,41,59,0.8)';
+const tickColor='#64748B';
+const baseOpts={
+  responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:'#94A3B8',font:{family:'DM Sans',size:11},boxWidth:12}},
+    tooltip:{backgroundColor:'#0F172A',borderColor:'#1E293B',borderWidth:1,titleColor:'#94A3B8',bodyColor:'#F1F5F9',
+      callbacks:{label:ctx=>' '+fmt(ctx.parsed.y??ctx.parsed)}}},
+  scales:{x:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:10}}},
+          y:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:10},callback:v=>fmtShort(v)}}}
+};
+
+function makeChart(id,type,data,opts){
+  const el=document.getElementById(id);
+  if(!el) return;
+  if(charts[id]) charts[id].destroy();
+  charts[id]=new Chart(el,{type,data,options:{...baseOpts,...opts}});
+  return charts[id];
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function render(){
+  destroyCharts();
+  const main=document.getElementById('main-content');
+  if(currentView==='dashboard') renderDashboard(main);
+  else if(currentView==='zeitverlauf') renderZeitverlauf(main);
+  else if(currentView==='kategorien') renderKategorien(main);
+  else if(currentView==='tags') renderTags(main);
+  else if(currentView==='buchungen') renderBuchungen(main);
+}
+
+// ── DASHBOARD ──────────────────────────────────────────────────────────────
+function renderDashboard(main){
+  const t=totals();
+  const months=byMonthData();
+  const haupt=byHaupt();
+  const pieData=haupt.filter(d=>d.aus<0);
+
+  main.innerHTML=`
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-bar" style="background:${TEAL}"></div><div class="stat-label">EINNAHMEN</div><div class="stat-value" style="color:${TEAL}">${fmt(t.einnahmen)}</div></div>
+    <div class="stat-card"><div class="stat-bar" style="background:${RED}"></div><div class="stat-label">AUSGABEN</div><div class="stat-value" style="color:${RED}">${fmt(t.ausgaben)}</div></div>
+    <div class="stat-card"><div class="stat-bar" style="background:${t.saldo>=0?TEAL:RED}"></div><div class="stat-label">SALDO</div><div class="stat-value" style="color:${t.saldo>=0?TEAL:RED}">${fmt(t.saldo)}</div></div>
+    <div class="stat-card"><div class="stat-bar" style="background:${BLUE}"></div><div class="stat-label">BUCHUNGEN</div><div class="stat-value" style="color:${BLUE}">${filtered.length}</div></div>
+  </div>
+  <div class="chart-grid chart-grid-2" style="margin-bottom:18px">
+    <div class="chart-card"><div class="chart-title">Monatlicher Verlauf</div><div class="chart-wrap" style="height:210px"><canvas id="c-monthly"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Ausgaben nach Hauptkategorie</div><div class="chart-wrap" style="height:210px"><canvas id="c-pie"></canvas></div></div>
+  </div>
+  <div class="chart-grid chart-grid-2">
+    <div class="chart-card"><div class="chart-title">Saldo-Verlauf</div><div class="chart-wrap" style="height:190px"><canvas id="c-saldo"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Top Ausgabenkategorien</div><div id="top-cats" style="overflow-y:auto;max-height:190px"></div></div>
+  </div>`;
+
+  // Monthly bar
+  makeChart('c-monthly','bar',{
+    labels:months.map(m=>m.label),
+    datasets:[
+      {label:'Einnahmen',data:months.map(m=>m.ein),backgroundColor:TEAL+'99',borderRadius:3},
+      {label:'Ausgaben',data:months.map(m=>m.aus),backgroundColor:RED+'99',borderRadius:3}
+    ]
+  },{});
+
+  // Pie
+  makeChart('c-pie','doughnut',{
+    labels:pieData.map(d=>d.name),
+    datasets:[{data:pieData.map(d=>Math.abs(d.aus)),backgroundColor:COLORS,borderWidth:0,hoverOffset:6}]
+  },{
+    plugins:{legend:{position:'right',labels:{color:'#94A3B8',font:{size:10},boxWidth:10}},
+      tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${fmt(ctx.parsed)}`}}},
+    scales:{}
+  });
+
+  // Saldo area
+  makeChart('c-saldo','line',{
+    labels:months.map(m=>m.label),
+    datasets:[{label:'Saldo',data:months.map(m=>m.saldo),borderColor:TEAL,backgroundColor:TEAL+'25',fill:true,tension:.4,pointRadius:2,borderWidth:2}]
+  },{});
+
+  // Top cats list
+  const tc=document.getElementById('top-cats');
+  haupt.filter(d=>d.aus<0).slice(0,8).forEach((d,i)=>{
+    tc.innerHTML+=`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1E293B;font-size:13px">
+      <div style="display:flex;align-items:center;gap:8px"><div style="width:8px;height:8px;border-radius:50%;background:${COLORS[i%COLORS.length]};flex-shrink:0"></div><span style="color:#CBD5E1">${d.name}</span></div>
+      <span style="color:${RED};font-family:var(--mono)">${fmt(d.aus)}</span></div>`;
+  });
+}
+
+// ── ZEITVERLAUF ────────────────────────────────────────────────────────────
+function renderZeitverlauf(main){
+  const months=byMonthData();
+  const years=byYearData();
+
+  main.innerHTML=`
+  <div class="chart-toggles">
+    <button class="toggle-btn${chartType==='bar'?' active':''}" data-ct="bar">Balken</button>
+    <button class="toggle-btn${chartType==='line'?' active':''}" data-ct="line">Linie</button>
+    <button class="toggle-btn${chartType==='area'?' active':''}" data-ct="area">Fläche</button>
+  </div>
+  <div class="chart-card" style="margin-bottom:18px"><div class="chart-title">Einnahmen &amp; Ausgaben pro Monat</div><div class="chart-wrap" style="height:270px"><canvas id="c-months"></canvas></div></div>
+  <div class="chart-card"><div class="chart-title">Jahresvergleich</div><div class="chart-wrap" style="height:200px"><canvas id="c-years"></canvas></div></div>`;
+
+  document.querySelectorAll('.toggle-btn').forEach(b=>b.addEventListener('click',()=>{
+    chartType=b.dataset.ct; render();
+  }));
+
+  const einDS={label:'Einnahmen',data:months.map(m=>m.ein),borderColor:TEAL,backgroundColor:TEAL+(chartType==='area'?'30':'99'),fill:chartType==='area',tension:.4,pointRadius:2,borderWidth:2,borderRadius:3};
+  const ausDS={label:'Ausgaben',data:months.map(m=>m.aus),borderColor:RED,backgroundColor:RED+(chartType==='area'?'30':'99'),fill:chartType==='area',tension:.4,pointRadius:2,borderWidth:2,borderRadius:3};
+  const saldoDS={label:'Saldo',data:months.map(m=>m.saldo),borderColor:BLUE,backgroundColor:'transparent',fill:false,tension:.4,pointRadius:2,borderWidth:2,borderDash:[4,2]};
+  const type=chartType==='bar'?'bar':'line';
+
+  makeChart('c-months',type,{labels:months.map(m=>m.label),datasets:chartType==='bar'?[einDS,ausDS]:[einDS,ausDS,saldoDS]},{});
+
+  makeChart('c-years','bar',{
+    labels:years.map(y=>y.k),
+    datasets:[
+      {label:'Einnahmen',data:years.map(y=>y.ein),backgroundColor:TEAL+'99',borderRadius:4},
+      {label:'Ausgaben',data:years.map(y=>y.aus),backgroundColor:RED+'99',borderRadius:4},
+      {label:'Saldo',data:years.map(y=>y.saldo),backgroundColor:BLUE+'99',borderRadius:4}
+    ]
+  },{});
+}
+
+// ── KATEGORIEN ─────────────────────────────────────────────────────────────
+function renderKategorien(main){
+  const haupt=byHaupt();
+  const unter=byUnter();
+  const ausHaupt=haupt.filter(d=>d.aus<0);
+  const ausUnter=unter.filter(d=>d.aus<0);
+  const einHaupt=haupt.filter(d=>d.ein>0);
+
+  // Drill-down: Unterkategorien der gewählten Hauptkategorie
+  const selectedHaupt=filters.haupt!=='alle'?filters.haupt:null;
+  const unterForHaupt=selectedHaupt ? (() => {
+    const m={};
+    filtered.filter(r=>r.hauptkat===selectedHaupt&&r.analyseBetrag<0).forEach(r=>{
+      const k=r.unterkat||'—';
+      if(!m[k]) m[k]={name:k,val:0};
+      m[k].val+=r.analyseBetrag;
+    });
+    return Object.values(m).filter(d=>d.val<0).sort((a,b)=>a.val-b.val);
+  })() : null;
+
+  const drillSection = selectedHaupt && unterForHaupt && unterForHaupt.length ? `
+  <div class="chart-grid chart-grid-2" style="margin-bottom:18px">
+    <div class="chart-card">
+      <div class="chart-title">Unterkategorien: ${selectedHaupt}</div>
+      <div class="chart-wrap" style="height:250px"><canvas id="c-pie-drill"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Unterkategorien Detail</div>
+      <div style="overflow-y:auto;max-height:230px">${unterForHaupt.map((d,i)=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #1E293B;font-size:13px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="width:8px;height:8px;border-radius:50%;background:${COLORS[i%COLORS.length]};flex-shrink:0"></div>
+            <span style="color:#CBD5E1">${d.name}</span>
+          </div>
+          <span style="color:${RED};font-family:var(--mono)">${fmt(d.val)}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>` : selectedHaupt ? `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:18px;color:var(--muted);font-size:13px;margin-bottom:18px">Keine Ausgaben-Unterkategorien für „${selectedHaupt}" im gewählten Zeitraum.</div>` : `
+  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:14px 18px;color:var(--muted);font-size:13px;margin-bottom:18px;display:flex;align-items:center;gap:8px">
+    <span style="color:var(--teal)">💡</span> Wähle oben eine <strong style="color:var(--subtle)">Hauptkategorie</strong> im Filter, um deren Unterkategorien-Verteilung als Torte zu sehen.
+  </div>`;
+
+  main.innerHTML=`
+  ${drillSection}
+  <div class="chart-grid" style="margin-bottom:18px">
+    <div class="chart-card"><div class="chart-title">Ausgaben nach Hauptkategorie</div><div class="chart-wrap" style="height:${Math.max(200,ausHaupt.length*32)}px"><canvas id="c-haupt"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Ausgaben nach Unterkategorie</div><div class="chart-wrap" style="height:${Math.max(200,ausUnter.length*28)}px"><canvas id="c-unter"></canvas></div></div>
+  </div>
+  <div class="chart-grid chart-grid-2">
+    <div class="chart-card"><div class="chart-title">Ausgaben — Torte</div><div class="chart-wrap" style="height:250px"><canvas id="c-pie-kat"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Einnahmen — Torte</div><div class="chart-wrap" style="height:250px"><canvas id="c-pie-ein"></canvas></div></div>
+  </div>`;
+
+  const hOpts={indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${fmt(Math.abs(ctx.parsed.x))}`}}},scales:{x:{grid:{color:gridColor},ticks:{color:tickColor,callback:v=>fmtShort(Math.abs(v))}},y:{grid:{display:false},ticks:{color:'#CBD5E1',font:{size:11}}}}};
+
+  makeChart('c-haupt','bar',{
+    labels:ausHaupt.map(d=>d.name),
+    datasets:[{data:ausHaupt.map(d=>d.aus),backgroundColor:COLORS.map(c=>c+'BB'),borderRadius:4}]
+  },{...hOpts});
+
+  makeChart('c-unter','bar',{
+    labels:ausUnter.map(d=>d.name),
+    datasets:[{data:ausUnter.map(d=>d.aus),backgroundColor:COLORS.map(c=>c+'BB'),borderRadius:4}]
+  },{...hOpts});
+
+  const pieOpts={plugins:{legend:{position:'right',labels:{color:'#94A3B8',font:{size:10},boxWidth:10}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${fmt(ctx.parsed)}`}}},scales:{}};
+
+  makeChart('c-pie-kat','doughnut',{labels:ausHaupt.map(d=>d.name),datasets:[{data:ausHaupt.map(d=>Math.abs(d.aus)),backgroundColor:COLORS,borderWidth:0,hoverOffset:6}]},{...pieOpts});
+  makeChart('c-pie-ein','doughnut',{labels:einHaupt.map(d=>d.name),datasets:[{data:einHaupt.map(d=>d.ein),backgroundColor:COLORS,borderWidth:0,hoverOffset:6}]},{...pieOpts});
+
+  // Drill-down pie
+  if(selectedHaupt && unterForHaupt && unterForHaupt.length){
+    makeChart('c-pie-drill','doughnut',{
+      labels:unterForHaupt.map(d=>d.name),
+      datasets:[{data:unterForHaupt.map(d=>Math.abs(d.val)),backgroundColor:COLORS,borderWidth:0,hoverOffset:8}]
+    },{...pieOpts});
+  }
+}
+
+// ── TAGS ───────────────────────────────────────────────────────────────────
+function renderTags(main){
+  const tags=byTagData();
+  if(!tags.length){ main.innerHTML='<div class="empty">Keine Tags in den gefilterten Buchungen.</div>'; return; }
+
+  const ausTag=tags.filter(d=>d.aus<0);
+  main.innerHTML=`
+  <div class="chart-card" style="margin-bottom:20px"><div class="chart-title">Ausgaben nach Tags</div><div class="chart-wrap" style="height:${Math.max(160,ausTag.length*34)}px"><canvas id="c-tags"></canvas></div></div>
+  <div class="tag-grid">${tags.map((t,i)=>`
+    <div class="tag-card">
+      <div class="tag-header"><div class="tag-dot" style="background:${COLORS[i%COLORS.length]}"></div><span class="tag-name">${t.name}</span><span class="tag-count">${t.count}×</span></div>
+      ${t.aus<0?`<div class="tag-row"><span style="color:var(--muted)">Ausgaben</span><span style="color:${RED};font-family:var(--mono)">${fmt(t.aus)}</span></div>`:''}
+      ${t.ein>0?`<div class="tag-row"><span style="color:var(--muted)">Einnahmen</span><span style="color:${TEAL};font-family:var(--mono)">${fmt(t.ein)}</span></div>`:''}
+      <div class="tag-row tag-row-divider"><span style="color:var(--muted)">Gesamt</span><span style="color:${t.gesamt>=0?TEAL:RED};font-family:var(--mono)">${fmt(t.gesamt)}</span></div>
+    </div>`).join('')}
+  </div>`;
+
+  makeChart('c-tags','bar',{
+    labels:ausTag.map(d=>d.name),
+    datasets:[{data:ausTag.map(d=>d.aus),backgroundColor:COLORS.map(c=>c+'BB'),borderRadius:4}]
+  },{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${fmt(Math.abs(ctx.parsed.x))}`}}},scales:{x:{grid:{color:gridColor},ticks:{color:tickColor,callback:v=>fmtShort(Math.abs(v))}},y:{grid:{display:false},ticks:{color:'#CBD5E1',font:{size:11}}}}});
+}
+
+// ── BUCHUNGEN ──────────────────────────────────────────────────────────────
+function renderBuchungen(main){
+  const slice=filtered.slice(0,500);
+  main.innerHTML=`
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Datum</th><th>Konto</th><th>Begünstigter</th><th>Hauptkat.</th><th>Unterkat.</th><th>Tags</th><th style="text-align:right">Betrag</th></tr></thead>
+      <tbody>${slice.map(r=>`
+        <tr>
+          <td class="td-date">${r.date.toLocaleDateString('de-DE')}</td>
+          <td class="td-text" title="${r.konto}">${r.konto}</td>
+          <td class="td-text" title="${r.beguenstigter}">${r.beguenstigter||r.verwendungszweck||'—'}</td>
+          <td class="td-cat">${r.hauptkat}</td>
+          <td class="td-cat">${r.unterkat}</td>
+          <td><div style="display:flex;flex-wrap:wrap">${r.tags.map(t=>`<span class="tag-pill">${t}</span>`).join('')}</div></td>
+          <td class="td-amt ${r.analyseBetrag>=0?'pos':'neg'}">${fmt(r.analyseBetrag)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    ${filtered.length>500?`<p class="table-note">Zeige 500 von ${filtered.length} — nutze Filter zum Eingrenzen.</p>`:''}
+  </div>`;
+}
+
+// ── Event wiring ───────────────────────────────────────────────────────────
+document.getElementById('file-input').addEventListener('change',e=>{ if(e.target.files[0]) loadFile(e.target.files[0]); });
+document.getElementById('file-input2').addEventListener('change',e=>{ if(e.target.files[0]) loadFile(e.target.files[0]); });
+
+const dz=document.getElementById('drop-zone');
+dz.addEventListener('dragover',e=>{ e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave',()=>dz.classList.remove('dragover'));
+dz.addEventListener('drop',e=>{ e.preventDefault(); dz.classList.remove('dragover'); const f=e.dataTransfer.files[0]; if(f) loadFile(f); });
+
+document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); currentView=b.dataset.view; render();
+}));
+
+['konto','haupt','unter','tag','umsatzart'].forEach(k=>{
+  const el=document.getElementById('f-'+k);
+  el.addEventListener('change',()=>{
+    filters[k]=el.value;
+    if(k==='haupt') updateUnterFilter();
+    applyFilters(); render();
+  });
+});
+
+document.getElementById('f-preset').addEventListener('change',e=>{
+  filters.preset=e.target.value;
+  const rg=document.getElementById('date-range-group');
+  rg.style.display=filters.preset==='custom'?'flex':'none';
+  if(filters.preset!=='custom'){ filters.dateFrom=''; filters.dateTo=''; }
+  applyFilters(); render();
+});
+
+document.getElementById('f-date-from').addEventListener('change',e=>{ filters.dateFrom=e.target.value; applyFilters(); render(); });
+document.getElementById('f-date-to').addEventListener('change',e=>{ filters.dateTo=e.target.value; applyFilters(); render(); });
+
+document.getElementById('f-search').addEventListener('input',e=>{ filters.search=e.target.value; applyFilters(); render(); });
+document.getElementById('filter-reset-btn').addEventListener('click',()=>{
+  filters={preset:'alle',dateFrom:'',dateTo:'',konto:'alle',haupt:'alle',unter:'alle',tag:'alle',umsatzart:'alle',search:''};
+  document.getElementById('f-preset').value='alle';
+  document.getElementById('date-range-group').style.display='none';
+  document.getElementById('f-date-from').value='';
+  document.getElementById('f-date-to').value='';
+  ['konto','haupt','unter','tag','umsatzart'].forEach(k=>document.getElementById('f-'+k).value='alle');
+  document.getElementById('f-search').value='';
+  updateUnterFilter(); applyFilters(); render();
+});
+</script>
+</body>
+</html>
