@@ -2,7 +2,7 @@
 
 Persönliches Finanz-Dashboard für **Finanzguru-Exporte** – eine einzelne HTML-Datei, ohne Installation und ohne Server. Alle Daten bleiben lokal im Browser.
 
-**Aktuelle Version:** v2.8
+**Aktuelle Version:** v2.9
 
 ## Nutzung
 
@@ -10,7 +10,11 @@ Persönliches Finanz-Dashboard für **Finanzguru-Exporte** – eine einzelne HTM
 2. Finanzguru-Export (`.xlsx`, Blatt z. B. `20260530_Export_Alle_Buchungen`) auswählen; am Desktop geht auch Drag & Drop.
 3. Zeitraum und Filter wählen – alles aktualisiert sich live.
 
-Internet wird nur für die Bibliotheken (Chart.js, xlsx.js) und die Schriften (DM Sans / DM Mono) per CDN gebraucht. Es werden **keine Daten hochgeladen**.
+Alle Bibliotheken und Schriften liegen in `vendor/`. Es werden **keine Daten hochgeladen**.
+
+### Als App installieren
+
+Über HTTPS (z. B. GitHub Pages) öffnen, am iPhone in Safari **Teilen → Zum Home-Bildschirm**, am Mac **Ablage → Zum Dock hinzufügen**.
 
 ## Funktionen
 
