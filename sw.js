@@ -1,5 +1,5 @@
 // Bei jeder neuen App-Version die Nummer erhöhen.
-const CACHE='hb-v3.1';
+const CACHE='hb-v3.2';
 const FILES=[
  "./",
  "index.html",
