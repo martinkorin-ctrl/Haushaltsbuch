@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-<title>Haushaltsbuch – Finanzguru v3.0</title>
+<title>Haushaltsbuch – Finanzguru v3.1</title>
 <meta name="theme-color" content="#0B1629"/>
 <meta name="apple-mobile-web-app-title" content="Haushaltsbuch"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
@@ -439,7 +439,7 @@ input[type="date"].filter-input{color-scheme:dark}.light input[type="date"].filt
   <header>
     <div class="header-left">
       <span class="header-logo">⬡</span>
-      <span class="header-title">Haushaltsbuch</span><span style="background:var(--bg4);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:10px;padding:2px 7px;font-family:var(--mono);letter-spacing:.3px">v3.0</span>
+      <span class="header-title">Haushaltsbuch</span><span style="background:var(--bg4);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:10px;padding:2px 7px;font-family:var(--mono);letter-spacing:.3px">v3.1</span>
       <span class="header-file" id="header-file"></span>
     </div>
     <div style="display:flex;align-items:center;gap:8px">
@@ -1054,13 +1054,11 @@ function loadFile(file){
       const parsedRows=raw.map((r,i)=>{
         const date=parseDate(r['Buchungstag']);
         const betrag=parseGermanNum(r['Betrag']);
-        const hasAnalyseBetrag=r['Analyse-Betrag']!==''&&r['Analyse-Betrag']!==undefined&&r['Analyse-Betrag']!==null;
-        const ab=hasAnalyseBetrag?parseGermanNum(r['Analyse-Betrag']):betrag;
         const tags=r['Tags']?String(r['Tags']).split(/[,;|]/).map(t=>t.trim()).filter(Boolean):[];
         const ksRaw=r['Kontostand'];
         const kontostand=(ksRaw!==''&&ksRaw!==undefined&&ksRaw!==null)?parseGermanNum(ksRaw):null;
         return{id:i,date,year:date?date.getFullYear():null,month:date?date.getMonth():null,
-          konto:String(r['Name Referenzkonto']||''),betrag,analyseBetrag:ab,kontostand,
+          konto:String(r['Name Referenzkonto']||''),betrag,analyseBetrag:betrag,kontostand,
           beguenstigter:String(r['Beguenstigter/Auftraggeber']||''),
           verwendungszweck:String(r['Verwendungszweck']||''),
           hauptkat:String(r['Analyse-Hauptkategorie']||'—'),
