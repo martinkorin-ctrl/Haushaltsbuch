@@ -1,8 +1,10 @@
 # Changelog
 
 ## v2.9
-- Optionale Firebase-Anmeldung und geräteübergreifende Synchronisierung von Filter-Presets und zuletzt aktivem Filter; Finanzdaten bleiben lokal.
-- Letzten aktiven Filter auch lokal im Browser wiederherstellen.
+pwa-v2.9
+- PWA: installierbar (Manifest, Icons), startet offline (Service Worker).
+- Chart.js, xlsx.js und Schriften liegen lokal in `vendor/` statt auf CDNs.
+
 
 ## v2.8
 - Smartphone-Layout für Safari: responsive Navigation, kompakte Filter, einspaltige Diagramme und Safe-Area-Abstände.

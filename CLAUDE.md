@@ -7,4 +7,6 @@ Single-File-Dashboard (`index.html`, HTML + CSS + JS inline) für Finanzguru-XLS
 - Versions-Badge bei jeder Änderung erhöhen – im `<title>` und im Header-`<span>`.
 - Kein `position:fixed` für Detail-Ansichten/Tooltips (Safari + file://); stattdessen Inline-Panels. Nur kleine Bestätigungsdialoge dürfen fixed sein.
 - Design siehe `docs/DESIGN.md` (Farben, Schriften, Komponenten).
+- Bei jeder neuen Version auch den Cache-Namen in `sw.js` erhöhen; neue Dateien dort in `FILES` eintragen.
+- Speicher- und Cache-Namen mit Präfix `hb-` (GitHub-Pages-Apps teilen sich den Ursprung).
 - Keine echten Finanzdaten (XLSX/CSV) committen.

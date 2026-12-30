@@ -10,7 +10,15 @@ Persönliches Finanz-Dashboard für **Finanzguru-Exporte** – eine einzelne HTM
 2. Finanzguru-Export (`.xlsx`, Blatt z. B. `20260530_Export_Alle_Buchungen`) auswählen; am Desktop geht auch Drag & Drop.
 3. Zeitraum und Filter wählen – alles aktualisiert sich live.
 
+pwa-v2.9
+Alle Bibliotheken und Schriften liegen in `vendor/`. Es werden **keine Daten hochgeladen**.
+
+### Als App installieren
+
+Über HTTPS (z. B. GitHub Pages) öffnen, am iPhone in Safari **Teilen → Zum Home-Bildschirm**, am Mac **Ablage → Zum Dock hinzufügen**.
+=======
 Internet wird für Bibliotheken und Schriften per CDN benötigt. Die Finanzdaten werden lokal im Browser verarbeitet und nicht hochgeladen. Optional können Filter-Presets und der zuletzt aktive Filter nach Anmeldung über Firebase synchronisiert werden; dafür muss die App über HTTPS (z. B. GitHub Pages) geöffnet werden. Das persönliche Firebase-Konto wird in der Firebase Console angelegt; die App bietet keine öffentliche Registrierung.
+main
 
 ## Funktionen
 
