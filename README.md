@@ -1,8 +1,8 @@
 # Haushaltsbuch
 
-Persönliches Finanz-Dashboard für **Finanzguru-Exporte** – eine einzelne HTML-Datei, ohne Installation und ohne eigenen Server. Finanzdaten bleiben lokal; Filter können optional synchronisiert werden.
+Persönliches Finanz-Dashboard für **Finanzguru-Exporte** – ohne Installation und ohne eigenen Server. Finanzdaten bleiben lokal; Filter können optional synchronisiert werden.
 
-**Aktuelle Version:** v2.9
+**Aktuelle Version:** v3.0
 
 ## Nutzung
 
@@ -10,26 +10,22 @@ Persönliches Finanz-Dashboard für **Finanzguru-Exporte** – eine einzelne HTM
 2. Finanzguru-Export (`.xlsx`, Blatt z. B. `20260530_Export_Alle_Buchungen`) auswählen; am Desktop geht auch Drag & Drop.
 3. Zeitraum und Filter wählen – alles aktualisiert sich live.
 
-pwa-v2.9
-Alle Bibliotheken und Schriften liegen in `vendor/`. Es werden **keine Daten hochgeladen**.
+Chart.js, SheetJS und die Schriften liegen lokal in `vendor/`; die App kann damit auch offline genutzt werden. Die optionale Firebase-Synchronisierung wird nur über HTTPS und asynchron geladen, blockiert den Offline-Start nicht und synchronisiert ausschließlich Filtereinstellungen – nie Buchungen oder Kontostände.
 
 ### Als App installieren
 
-Über HTTPS (z. B. GitHub Pages) öffnen, am iPhone in Safari **Teilen → Zum Home-Bildschirm**, am Mac **Ablage → Zum Dock hinzufügen**.
-=======
-Internet wird für Bibliotheken und Schriften per CDN benötigt. Die Finanzdaten werden lokal im Browser verarbeitet und nicht hochgeladen. Optional können Filter-Presets und der zuletzt aktive Filter nach Anmeldung über Firebase synchronisiert werden; dafür muss die App über HTTPS (z. B. GitHub Pages) geöffnet werden. Das persönliche Firebase-Konto wird in der Firebase Console angelegt; die App bietet keine öffentliche Registrierung.
-main
+Für die PWA-Installation die App zunächst über HTTPS (z. B. GitHub Pages) öffnen; am iPhone in Safari **Teilen → Zum Home-Bildschirm**, am Mac **Ablage → Zum Dock hinzufügen**. Die optionale Filter-Synchronisierung benötigt Internetzugang und ein persönliches Firebase-Konto; eine öffentliche Registrierung gibt es nicht.
 
 ## Funktionen
 
 | Reiter | Inhalt |
 |---|---|
-| Dashboard | KPIs, Monatsübersicht, Torte nach Hauptkategorie |
-| Zeitverlauf | Verlauf, Jahr-über-Jahr-Vergleich, 3-Monats-Trend |
-| Kategorien | Monatsverlauf je Hauptkategorie (gestapelt nach Unterkategorien), Torten, Veränderung ggü. Vorperiode |
+| Dashboard | KPIs inkl. Sparquote und durchschnittlicher Monatsausgaben, Monatsübersicht, klickbarer Donut mit maximal 8 Kategorien |
+| Zeitverlauf | Verlauf mit lückenlosen Monaten, Jahr-über-Jahr-Vergleich bis zum gleichen Kalendertag, 3-Monats-Trend |
+| Kategorien | Monatsverlauf je Hauptkategorie (gestapelt nach Unterkategorien), begrenzte Donuts, Veränderung ggü. Vorperiode |
 | Tags | Auswertung nach Tags |
 | Konten | Kontostände je Konto und gesamt (täglich) |
-| Buchungen | Tabelle inkl. Notizen, Ausschluss-Regeln |
+| Buchungen | Tabelle inkl. Notizen, Ausschluss-Regeln; Umbuchungen standardmäßig ausgeblendet und optional einblendbar |
 | Matrix | Pivot Kategorie × Monat, einklappbar, Klick auf Zelle zeigt Einzelbuchungen |
 | Ausschlüsse | Buchungen nach Begünstigtem + Unterkategorie ausschließen |
 
@@ -39,6 +35,9 @@ Außerdem: Multi-Select-Filter, gespeicherte Filter, Dark/Light-Mode, PDF-Report
 
 ```
 index.html            Die App (HTML, CSS, JS inline)
+vendor/               Lokal gebündelte Bibliotheken und Schriften
+sw.js                 Offline-Cache für die PWA
+manifest.webmanifest  PWA-Metadaten
 docs/DESIGN.md        Design-System / Design-Prompt
 archive/              Früher React-Prototyp (nicht mehr gepflegt)
 CHANGELOG.md          Versionsverlauf

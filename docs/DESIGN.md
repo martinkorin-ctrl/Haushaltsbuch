@@ -1,9 +1,9 @@
 # Design-System
 
-Kompakter Design-Prompt (Stand v2.8) – auch nutzbar, um das Look & Feel in einer neuen Session oder einem anderen Tool nachzubauen.
+Kompakter Design-Prompt (Stand v3.0) – auch nutzbar, um das Look & Feel in einer neuen Session oder einem anderen Tool nachzubauen.
 
 ```
-Baue oder erweitere eine Single-File-HTML-Finanz-App („Haushaltsbuch"; Chart.js + xlsx.js per CDN, kein Build, läuft per file:// in Safari) in folgendem Design:
+Baue oder erweitere ein lokales Finanz-Dashboard für Finanzguru-Exporte („Haushaltsbuch"; Single-File-HTML ohne Build, läuft per file:// und als PWA). Chart.js, SheetJS und Schriften sind lokal gebündelt; nur die optionale Filter-Synchronisierung benötigt Firebase über HTTPS.
 
 STIL
 Ruhiges, dichtes Daten-Dashboard. Dark-Mode als Standard, Light-Toggle (Wahl in localStorage). Teal ist der Akzent: Teal = Einnahmen/positiv, Rot = Ausgaben/negativ, Blau = Saldo/Anzahl. Kleine Schrift (11–13 px); Labels und Kartentitel in Versalien mit leichtem Letter-Spacing. UI in DM Sans, alle Beträge und Daten in DM Mono, deutsch formatiert (de-DE, EUR).
@@ -22,8 +22,8 @@ Buttons/Inputs: Radius 8 px (Chips 20 px) auf Inputs-Farbe; Hover/aktiv = Teal-R
 Tabellen: 12 px, Sticky-Header, Hover-Zeile, Beträge rechtsbündig in Mono (Teal/Rot). Pivot-Matrix: sticky Spalten, fette Hauptkategorie-Zeilen, einklappbar, Zellen klickbar.
 Details öffnen inline als Panel mit Teal-Rand — kein position:fixed, außer kleinen Bestätigungsdialogen.
 
-CHARTS (Chart.js 4, responsive)
-Raster/Ticks sehr dezent (Tick-Font 10 px); Tooltips in Kartenfarbe mit 1-px-Rand, Beträge in €. Säulen: Radius 3–4 px, 60–80 % Deckkraft (Einnahmen Teal, Ausgaben Rot, Saldo Blau). Linien: 2 px, tension ≈ .4, kleine Punkte, optional Flächenfüllung. Gestapelte Säulen: je Hauptkategorie eine Farbfamilie, Unterkategorien als Abstufungen dunkel→hell, dazu Pill-Legende unter dem Chart. Torten als Doughnut ohne Rand, Legende rechts.
+CHARTS (Chart.js 4.6, responsive)
+Raster/Ticks sehr dezent (Tick-Font 10 px); Tooltips in Kartenfarbe mit 1-px-Rand, Beträge in €. Säulen: Radius 3–4 px, 60–80 % Deckkraft (Einnahmen Teal, Ausgaben Rot, Saldo Blau). Linien: 2 px, tension ≈ .4, kleine Punkte, optional Flächenfüllung. Gestapelte Säulen: je Hauptkategorie eine Farbfamilie, Unterkategorien als Abstufungen dunkel→hell, dazu Pill-Legende unter dem Chart. Doughnuts ohne Rand, Legende rechts, bei mehr als acht Kategorien als Top 7 plus „Weitere“. Klick auf ein Segment öffnet den Kategorie-Drill-down. Monatsreihen zeigen auch Monate ohne Buchungen; gleitende 3-Monats-Mittelwerte erst ab drei vollständigen Monaten.
 
 MOBIL (Safari/iPhone)
 Bei schmalen Viewports horizontal scrollbare Tab-Leiste, kompakter zweispaltiger Filterbereich und einspaltige Chart-Karten. Eingaben mindestens 16 px (Safari verhindert so unerwünschtes Zoom beim Fokussieren); Touch-Ziele mindestens 38–44 px. Inhalte dürfen nicht die Viewportbreite sprengen, Tabellen und lange Monats-/Kategorieansichten dürfen horizontal scrollen. Safe-Area-Ränder und dynamische Viewport-Höhe berücksichtigen.

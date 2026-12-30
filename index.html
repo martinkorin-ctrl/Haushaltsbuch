@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-<title>Haushaltsbuch – Finanzguru v2.9</title>
+<title>Haushaltsbuch – Finanzguru v3.0</title>
 <meta name="theme-color" content="#0B1629"/>
 <meta name="apple-mobile-web-app-title" content="Haushaltsbuch"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
@@ -12,12 +12,6 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="vendor/chart.umd.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
 @font-face{font-family:'DM Sans';font-weight:300;font-style:normal;font-display:swap;src:url('vendor/fonts/dm-sans-latin-300-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:'DM Sans';font-weight:400;font-style:normal;font-display:swap;src:url('vendor/fonts/dm-sans-latin-400-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -90,8 +84,11 @@ nav{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;gap
 .filter-select{background:var(--bg4);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:5px 8px;font-size:12px;outline:none}
 .filter-input{background:var(--bg4);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:5px 10px;font-size:12px;outline:none;min-width:110px}
 .filter-input::placeholder{color:var(--muted)}
+.filter-check{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:11px;white-space:nowrap;cursor:pointer}
+.filter-check input{accent-color:var(--teal);width:15px;height:15px}
 .filter-reset{background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.3);border-radius:8px;color:var(--red);padding:5px 10px;font-size:12px}
 .filter-count{margin-left:auto;color:var(--muted);font-size:12px}
+.load-error{color:var(--red);font-size:13px;padding:8px 16px}
 #filter-sync-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-left:auto}
 #filter-sync-status{color:var(--muted);font-size:11px}
 .sync-btn{background:var(--bg4);border:1px solid var(--border);border-radius:8px;color:var(--dim);padding:5px 10px;font-size:12px}
@@ -442,7 +439,7 @@ input[type="date"].filter-input{color-scheme:dark}.light input[type="date"].filt
   <header>
     <div class="header-left">
       <span class="header-logo">⬡</span>
-      <span class="header-title">Haushaltsbuch</span><span style="background:var(--bg4);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:10px;padding:2px 7px;font-family:var(--mono);letter-spacing:.3px">v2.9</span>
+      <span class="header-title">Haushaltsbuch</span><span style="background:var(--bg4);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:10px;padding:2px 7px;font-family:var(--mono);letter-spacing:.3px">v3.0</span>
       <span class="header-file" id="header-file"></span>
     </div>
     <div style="display:flex;align-items:center;gap:8px">
@@ -488,10 +485,12 @@ input[type="date"].filter-input{color-scheme:dark}.light input[type="date"].filt
     <div class="filter-group"><span class="filter-label">Tag</span><div class="ms-wrap" id="ms-tag"></div></div>
     <div class="filter-group"><span class="filter-label">Umsatzart</span><select class="filter-select" id="f-umsatzart"></select></div>
     <input class="filter-input" id="f-search" placeholder="Suche…"/>
+    <label class="filter-check"><input id="f-include-transfers" type="checkbox"/> Umbuchungen einbeziehen</label>
     <button class="filter-reset" id="filter-reset-btn" style="display:none">✕ Filter zurücksetzen</button>
     <span class="filter-count" id="filter-count"></span>
   </div>
 
+  <p id="app-error-msg" class="load-error" role="alert" style="display:none"></p>
   <div id="fp-bar" style="background:var(--bg2);border-bottom:1px solid var(--border);padding:6px 16px;display:none;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0">
     <span style="color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.4px">GESPEICHERTE FILTER</span>
     <div id="fp-chips" style="display:flex;gap:6px;flex-wrap:wrap;flex:1"></div>
@@ -524,7 +523,7 @@ let currentView = 'dashboard';
 let pieShowPercent = false;
 let chartType = 'bar';
 let charts = {};
-let filters = { preset:'alle', dateFrom:'', dateTo:'', konten:new Set(), haupts:new Set(), unters:new Set(), tags:new Set(), umsatzart:'alle', search:'' };
+let filters = { preset:'alle', dateFrom:'', dateTo:'', konten:new Set(), haupts:new Set(), unters:new Set(), tags:new Set(), umsatzart:'alle', search:'', includeTransfers:false };
 let currentFromDate = null, currentToDate = null; // aktueller Zeitraum, gesetzt in applyFilters()
 let yoyMetric = 'aus'; // 'ein' | 'aus' | 'saldo' — Metrik für Jahr-über-Jahr-Vergleich
 let showTrend = false;  // 3-Monats-Trend (gleitender Durchschnitt) im Zeitverlauf
@@ -567,6 +566,26 @@ let filterSyncUnsubscribe = null;
 let filterSyncTimer = null;
 let filterSyncReady = false;
 let applyingRemoteFilterState = false;
+let filterSyncSdkPromise = null;
+
+function loadFilterSyncSdk(){
+  if(typeof firebase!=='undefined') return Promise.resolve();
+  if(!filterSyncSdkPromise){
+    const scripts=[
+      'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js',
+      'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js',
+      'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js'
+    ];
+    filterSyncSdkPromise=scripts.reduce((chain,src)=>chain.then(()=>new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=src;
+      script.onload=resolve;
+      script.onerror=()=>reject(new Error('Firebase-Skript konnte nicht geladen werden.'));
+      document.head.appendChild(script);
+    })),Promise.resolve());
+  }
+  return filterSyncSdkPromise;
+}
 
 function setFilterSyncStatus(message, isError=false){
   const status=document.getElementById('filter-sync-status');
@@ -595,7 +614,8 @@ function normalizeFilterSnapshot(snap){
     unters:Array.isArray(snap.unters)?snap.unters.filter(v=>typeof v==='string'):[],
     tags:Array.isArray(snap.tags)?snap.tags.filter(v=>typeof v==='string'):[],
     umsatzart:typeof snap.umsatzart==='string'?snap.umsatzart:'alle',
-    search:typeof snap.search==='string'?snap.search:''
+    search:typeof snap.search==='string'?snap.search:'',
+    includeTransfers:snap.includeTransfers===true
   };
 }
 
@@ -615,7 +635,8 @@ function filtersToSnapshot(){
     unters: [...filters.unters],
     tags: [...filters.tags],
     umsatzart: filters.umsatzart,
-    search: filters.search
+    search: filters.search,
+    includeTransfers: filters.includeTransfers
   };
 }
 
@@ -720,16 +741,22 @@ function applyRemoteFilterState(data,firstSnapshot){
   renderFpBar();
 }
 
-function initializeFilterSync(){
-  if(typeof firebase==='undefined'){
-    setFilterSyncStatus('Firebase SDK nicht geladen – Filter nur lokal',true);
-    document.getElementById('filter-sync-toggle').disabled=true;
-    return;
-  }
+async function initializeFilterSync(){
   if(location.protocol==='file:'){
     setFilterSyncStatus('Synchronisierung erst über HTTPS verfügbar');
     document.getElementById('filter-sync-toggle').disabled=true;
     return;
+  }
+  if(typeof firebase==='undefined'){
+    setFilterSyncStatus('Optionale Synchronisierung wird geladen …');
+    document.getElementById('filter-sync-toggle').disabled=true;
+    try{
+      await loadFilterSyncSdk();
+      document.getElementById('filter-sync-toggle').disabled=false;
+    }catch(e){
+      setFilterSyncStatus('Firebase nicht erreichbar – Filter bleiben lokal: '+e.message,true);
+      return;
+    }
   }
   try{
     const firebaseConfig={
@@ -808,6 +835,8 @@ function applySnapshotToUI(){
   if(dt) dt.value = filters.dateTo;
   const sr = document.getElementById('f-search');
   if(sr) sr.value = filters.search;
+  const transfers = document.getElementById('f-include-transfers');
+  if(transfers) transfers.checked = filters.includeTransfers;
   buildFilters();
   const psel = document.getElementById('f-preset');
   if(psel) psel.value = filters.preset;
@@ -882,8 +911,9 @@ function promptSaveFilterPreset(){
   if(filters.unters.size) parts.push('Unterkat.: '+[...filters.unters].join(', '));
   if(filters.tags.size)   parts.push('Tags: '+[...filters.tags].join(', '));
   if(filters.umsatzart!=='alle') parts.push('Umsatzart: '+filters.umsatzart);
+  if(filters.includeTransfers) parts.push('Umbuchungen einbezogen');
   if(filters.search)      parts.push('Suche: „'+filters.search+'"');
-  const hint = parts.length ? parts.join(' · ') : 'Keine aktiven Filter';
+  const hint = escHtml(parts.length ? parts.join(' · ') : 'Keine aktiven Filter');
 
   modal.innerHTML = `
     <div class="fp-modal-box">
@@ -920,7 +950,15 @@ try{
 // ── Helpers ────────────────────────────────────────────────────────────────
 function fmt(n){ return new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n||0); }
 function fmtShort(n){ const a=Math.abs(n); return (n<0?'-':'')+( a>=1000?(a/1000).toFixed(1)+'k' : a.toFixed(0) )+'€'; }
-function escHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function isTransferMarker(value){
+  if(value===true||value===1) return true;
+  const marker=String(value??'').trim().toLocaleLowerCase('de-DE');
+  if(!marker||/^(0|false|nein|no|kein(e|en|er|es)?|none)$/i.test(marker)) return false;
+  if(/(?:kein(?:e|en|er|es)?|nicht|ohne)\s+umbuch/.test(marker)) return false;
+  return /^(1|true|ja|yes|umbuchung|umbuchungen)$/.test(marker)||marker.includes('umbuch');
+}
 
 // ── Farbabstufungen (für gestapelte Unterkategorien innerhalb einer Hauptkategorie-Säule) ──
 function hexToHsl(hex){
@@ -973,7 +1011,7 @@ function parseGermanNum(v){
 
 function parseDate(v){
   if(!v) return null;
-  if(v instanceof Date) return v;
+  if(v instanceof Date) return isNaN(v.getTime())?null:v;
   if(typeof v==='number'){
     const d=XLSX.SSF.parse_date_code(v);
     if(d) return new Date(d.y,d.m-1,d.d);
@@ -992,16 +1030,32 @@ function unique(arr){ return [...new Set(arr)].filter(Boolean).sort(); }
 
 // ── File loading ───────────────────────────────────────────────────────────
 function loadFile(file){
+  const errorEl=document.getElementById('error-msg');
+  const appErrorEl=document.getElementById('app-error-msg');
+  errorEl.style.display='none';
+  appErrorEl.style.display='none';
+  const showLoadError=message=>{
+    errorEl.textContent=message;
+    errorEl.style.display='block';
+    appErrorEl.textContent=message;
+    appErrorEl.style.display='block';
+  };
   const reader=new FileReader();
   reader.onload=e=>{
     try{
       const wb=XLSX.read(e.target.result,{type:'array',cellDates:false});
-      const ws=wb.Sheets[wb.SheetNames[0]];
+      const sheetName=wb.SheetNames.find(name=>{
+        const headers=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,range:0,blankrows:false})[0]||[];
+        return headers.includes('Buchungstag')&&headers.includes('Betrag');
+      });
+      if(!sheetName) throw new Error('Kein Tabellenblatt mit den erforderlichen Spalten „Buchungstag“ und „Betrag“ gefunden.');
+      const ws=wb.Sheets[sheetName];
       const raw=XLSX.utils.sheet_to_json(ws,{defval:''});
-      allRows=raw.map((r,i)=>{
+      const parsedRows=raw.map((r,i)=>{
         const date=parseDate(r['Buchungstag']);
         const betrag=parseGermanNum(r['Betrag']);
-        const ab=parseGermanNum(r['Analyse-Betrag'])||betrag;
+        const hasAnalyseBetrag=r['Analyse-Betrag']!==''&&r['Analyse-Betrag']!==undefined&&r['Analyse-Betrag']!==null;
+        const ab=hasAnalyseBetrag?parseGermanNum(r['Analyse-Betrag']):betrag;
         const tags=r['Tags']?String(r['Tags']).split(/[,;|]/).map(t=>t.trim()).filter(Boolean):[];
         const ksRaw=r['Kontostand'];
         const kontostand=(ksRaw!==''&&ksRaw!==undefined&&ksRaw!==null)?parseGermanNum(ksRaw):null;
@@ -1013,12 +1067,15 @@ function loadFile(file){
           unterkat:String(r['Analyse-Unterkategorie']||'—'),
           umsatzart:String(r['Analyse-Umsatzart']||''),
           umbuchung:String(r['Analyse-Umbuchung']||''),
+          isTransfer:isTransferMarker(r['Analyse-Umbuchung']),
           tags,notiz:String(r['Notiz']||'')};
       }).filter(r=>r.date);
+      if(!parsedRows.length) throw new Error('Das Tabellenblatt enthält keine Buchungen mit gültigem Buchungstag.');
+      allRows=parsedRows;
       document.getElementById('header-file').textContent=file.name;
       document.getElementById('report-btn').style.display='inline-block';
       if(activeFilterSnapshot) snapshotToFilters(activeFilterSnapshot);
-      else filters={preset:'laufendesJahr',dateFrom:'',dateTo:'',konten:new Set(),haupts:new Set(),unters:new Set(),tags:new Set(),umsatzart:'alle',search:''};
+      else filters={preset:'laufendesJahr',dateFrom:'',dateTo:'',konten:new Set(),haupts:new Set(),unters:new Set(),tags:new Set(),umsatzart:'alle',search:'',includeTransfers:false};
       document.getElementById('upload-screen').style.display='none';
       document.getElementById('app').style.display='flex';
       buildFilters();
@@ -1028,10 +1085,11 @@ function loadFile(file){
       renderFpBar();
       saveActiveFilterState();
     }catch(ex){
-      const el=document.getElementById('error-msg');
-      el.textContent='Fehler: '+ex.message; el.style.display='block';
+      showLoadError('Fehler: '+ex.message);
     }
   };
+  reader.onerror=()=>showLoadError('Fehler: Die Datei konnte nicht gelesen werden.');
+  reader.onabort=()=>showLoadError('Datei einlesen wurde abgebrochen.');
   reader.readAsArrayBuffer(file);
 }
 
@@ -1091,14 +1149,22 @@ function createMultiSelect(containerId, options, filterKey, placeholder, onChang
   function updateTrigger(){
     const sel=filters[filterKey];
     const n=sel.size;
-    if(n===0){
-      trigger.innerHTML=`${placeholder}<span style="position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:10px">▾</span>`;
-      trigger.classList.remove('has-selection');
-    } else {
-      const labels=[...sel].slice(0,2).join(', ')+(n>2?` +${n-2}`:'');
-      trigger.innerHTML=`<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${labels}</span><span class="ms-badge">${n}</span><span style="position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:10px">▾</span>`;
-      trigger.classList.add('has-selection');
+    trigger.replaceChildren();
+    const text=document.createElement('span');
+    text.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1';
+    text.textContent=n===0?placeholder:[...sel].slice(0,2).join(', ')+(n>2?` +${n-2}`:'');
+    trigger.appendChild(text);
+    if(n>0){
+      const badge=document.createElement('span');
+      badge.className='ms-badge';
+      badge.textContent=String(n);
+      trigger.appendChild(badge);
     }
+    const arrow=document.createElement('span');
+    arrow.textContent='▾';
+    arrow.style.cssText='position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:10px';
+    trigger.appendChild(arrow);
+    trigger.classList.toggle('has-selection',n>0);
   }
 
   trigger.addEventListener('click',e=>{
@@ -1212,6 +1278,7 @@ function presetRange(preset){
 // ── Apply filters ──────────────────────────────────────────────────────────
 function rowMatchesNonDateFilters(r){
   if(isExcluded(r)) return false;
+  if(r.isTransfer&&!filters.includeTransfers) return false;
   if(filters.konten.size>0&&!filters.konten.has(r.konto)) return false;
   if(filters.haupts.size>0&&!filters.haupts.has(r.hauptkat)) return false;
   if(filters.unters.size>0&&!filters.unters.has(r.unterkat)) return false;
@@ -1243,7 +1310,7 @@ function applyFilters(){
     return true;
   });
   document.getElementById('filter-count').textContent=filtered.length+' Buchungen';
-  const active=[filters.preset!=='alle',filters.konten.size>0,filters.haupts.size>0,filters.unters.size>0,filters.tags.size>0,filters.umsatzart!=='alle',filters.search!==''].filter(Boolean).length;
+  const active=[filters.preset!=='alle',filters.konten.size>0,filters.haupts.size>0,filters.unters.size>0,filters.tags.size>0,filters.umsatzart!=='alle',filters.search!=='',filters.includeTransfers].filter(Boolean).length;
   document.getElementById('filter-reset-btn').style.display=active?'inline-block':'none';
 }
 
@@ -1283,6 +1350,19 @@ function byMonthData(){
     r.analyseBetrag>0?m[k].ein+=r.analyseBetrag:m[k].aus+=r.analyseBetrag;
     m[k].saldo+=r.analyseBetrag;
   });
+  const dates=filtered.filter(r=>r.year!==null&&r.month!==null).map(r=>new Date(r.year,r.month,1));
+  const firstDataDate=dates.reduce((first,date)=>!first||date<first?date:first,null);
+  const lastDataDate=dates.reduce((last,date)=>!last||date>last?date:last,null);
+  const from=currentFromDate||firstDataDate;
+  const to=currentToDate||lastDataDate;
+  if(from&&to&&from<=to){
+    const firstMonth=new Date(from.getFullYear(),from.getMonth(),1);
+    const lastMonth=new Date(to.getFullYear(),to.getMonth(),1);
+    for(let d=new Date(firstMonth);d<=lastMonth;d.setMonth(d.getMonth()+1)){
+      const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+      if(!m[k]) m[k]={k,label:`${MONTHS[d.getMonth()]} ${d.getFullYear()}`,ein:0,aus:0,saldo:0};
+    }
+  }
   return Object.values(m).sort((a,b)=>a.k.localeCompare(b.k));
 }
 
@@ -1315,22 +1395,25 @@ function byTagData(){
 function byMonthAcrossYears(){
   const rows = allRows.filter(rowMatchesNonDateFilters);
   const years = unique(rows.map(r=>r.year).filter(Boolean).map(String)).sort();
+  const cutoff=rows.reduce((latest,r)=>!latest||r.date>latest?r.date:latest,null);
   const data = {};
   years.forEach(y=>{ data[y]={ein:Array(12).fill(0),aus:Array(12).fill(0),saldo:Array(12).fill(0)}; });
   rows.forEach(r=>{
     if(r.year===null||r.month===null) return;
+    if(cutoff&&(r.month>cutoff.getMonth()||(r.month===cutoff.getMonth()&&r.date.getDate()>cutoff.getDate()))) return;
     const y=String(r.year);
     if(!data[y]) return;
     if(r.analyseBetrag>0) data[y].ein[r.month]+=r.analyseBetrag;
     else data[y].aus[r.month]+=r.analyseBetrag;
     data[y].saldo[r.month]+=r.analyseBetrag;
   });
-  return {years, data};
+  return {years, data, cutoff};
 }
 
 // ── Gleitender Durchschnitt ─────────────────────────────────────────────────
 function movingAverage(arr, window=3){
   return arr.map((_,i)=>{
+    if(i<window-1) return null;
     const start=Math.max(0,i-window+1);
     const slice=arr.slice(start,i+1);
     return slice.reduce((a,b)=>a+b,0)/slice.length;
@@ -1460,8 +1543,35 @@ function buildDashboardPie(){
       legend:{ position:'right', labels:{ color:lc, font:{size:10}, boxWidth:10 } },
       tooltip:{ callbacks:{ label:getPieTooltip } }
     },
+    onClick:(evt,elements)=>{
+      if(!elements.length) return;
+      const item=lastPieData[elements[0].index];
+      if(item&&!item.aggregate) drillToCategory(item.name);
+    },
+    onHover:(evt,elements)=>{ evt.native.target.style.cursor=elements.length?'pointer':'default'; },
     scales:{ x:{display:false}, y:{display:false} }
   });
+}
+
+function limitPieCategories(items,key,max=8){
+  const sorted=[...items].sort((a,b)=>Math.abs(b[key])-Math.abs(a[key]));
+  if(sorted.length<=max) return sorted;
+  const visible=sorted.slice(0,max-1);
+  const remainder=sorted.slice(max-1).reduce((sum,item)=>sum+item[key],0);
+  return [...visible,{name:'Weitere Kategorien',[key]:remainder,aggregate:true}];
+}
+
+function drillToCategory(name){
+  filters.haupts=new Set([name]);
+  filters.unters.clear();
+  activePresetId=null;
+  buildFilters();
+  applyFilters();
+  renderFpBar();
+  currentView='kategorien';
+  document.querySelectorAll('.nav-btn').forEach(button=>button.classList.toggle('active',button.dataset.view===currentView));
+  render();
+  saveActiveFilterState();
 }
 
 function togglePiePercent(){
@@ -1480,7 +1590,9 @@ function renderDashboard(main){
   const t=totals();
   const months=byMonthData();
   const haupt=byHaupt();
-  const pieData=haupt.filter(d=>d.aus<0);
+  const pieData=limitPieCategories(haupt.filter(d=>d.aus<0),'aus');
+  const sparquote=t.einnahmen>0?(t.saldo/t.einnahmen)*100:null;
+  const durchschnittAusgaben=months.length?Math.abs(t.ausgaben)/months.length:0;
 
   main.innerHTML=`
   <div class="stat-grid">
@@ -1488,10 +1600,12 @@ function renderDashboard(main){
     <div class="stat-card"><div class="stat-bar" style="background:${RED}"></div><div class="stat-label">AUSGABEN</div><div class="stat-value" style="color:${RED}">${fmt(t.ausgaben)}</div></div>
     <div class="stat-card"><div class="stat-bar" style="background:${t.saldo>=0?TEAL:RED}"></div><div class="stat-label">SALDO</div><div class="stat-value" style="color:${t.saldo>=0?TEAL:RED}">${fmt(t.saldo)}</div></div>
     <div class="stat-card"><div class="stat-bar" style="background:${BLUE}"></div><div class="stat-label">BUCHUNGEN</div><div class="stat-value" style="color:${BLUE}">${filtered.length}</div></div>
+    <div class="stat-card"><div class="stat-bar" style="background:${sparquote===null?BLUE:(sparquote>=0?TEAL:RED)}"></div><div class="stat-label">SPARQUOTE</div><div class="stat-value" style="color:${sparquote===null?'var(--muted)':sparquote>=0?TEAL:RED}">${sparquote===null?'—':`${sparquote.toFixed(1)} %`}</div></div>
+    <div class="stat-card"><div class="stat-bar" style="background:${BLUE}"></div><div class="stat-label">Ø AUSGABEN / MONAT</div><div class="stat-value" style="color:${RED}">${fmt(durchschnittAusgaben)}</div></div>
   </div>
   <div class="chart-grid chart-grid-2" style="margin-bottom:18px">
     <div class="chart-card"><div class="chart-title">Monatlicher Verlauf</div><div class="chart-wrap" style="height:210px"><canvas id="c-monthly"></canvas></div></div>
-    <div class="chart-card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><span class="chart-title" style="margin-bottom:0">Ausgaben nach Hauptkategorie</span><button id="pie-toggle" onclick="togglePiePercent()" style="background:var(--bg4);border:1px solid var(--border);border-radius:6px;color:var(--muted);padding:3px 10px;font-size:11px;font-family:var(--font);cursor:pointer;transition:color .15s,border-color .15s">${pieShowPercent?'€ Betrag':'% Anteil'}</button></div><div class="chart-wrap" style="height:210px"><canvas id="c-pie"></canvas></div></div>
+    <div class="chart-card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><span class="chart-title" style="margin-bottom:0">Ausgaben nach Hauptkategorie</span><button id="pie-toggle" style="background:var(--bg4);border:1px solid var(--border);border-radius:6px;color:var(--muted);padding:3px 10px;font-size:11px;font-family:var(--font);cursor:pointer;transition:color .15s,border-color .15s">${pieShowPercent?'€ Betrag':'% Anteil'}</button></div><div class="chart-wrap" style="height:210px"><canvas id="c-pie"></canvas></div><div style="font-size:11px;color:var(--muted);margin-top:8px">Kategorie anklicken für Unterkategorien · maximal 8 Segmente</div></div>
   </div>
   <div class="chart-grid chart-grid-2">
     <div class="chart-card"><div class="chart-title">Saldo-Verlauf</div><div class="chart-wrap" style="height:190px"><canvas id="c-saldo"></canvas></div></div>
@@ -1510,6 +1624,7 @@ function renderDashboard(main){
   // Pie chart – uses global lastPieData + buildDashboardPie()
   lastPieData = pieData;
   buildDashboardPie();
+  document.getElementById('pie-toggle')?.addEventListener('click',togglePiePercent);
 
   // Saldo chart – segment-wise green/red coloring via Chart.js segment API + canvas gradient fill
   const saldoVals = months.map(m=>m.saldo);
@@ -1559,7 +1674,7 @@ function renderDashboard(main){
   const tc=document.getElementById('top-cats');
   haupt.filter(d=>d.aus<0).slice(0,8).forEach((d,i)=>{
     tc.innerHTML+=`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1E293B;font-size:13px">
-      <div style="display:flex;align-items:center;gap:8px"><div style="width:8px;height:8px;border-radius:50%;background:${COLORS[i%COLORS.length]};flex-shrink:0"></div><span style="color:#CBD5E1">${d.name}</span></div>
+      <div style="display:flex;align-items:center;gap:8px"><div style="width:8px;height:8px;border-radius:50%;background:${COLORS[i%COLORS.length]};flex-shrink:0"></div><span style="color:#CBD5E1">${escHtml(d.name)}</span></div>
       <span style="color:${RED};font-family:var(--mono)">${fmt(d.aus)}</span></div>`;
   });
 }
@@ -1588,7 +1703,7 @@ function renderZeitverlauf(main){
         <button class="toggle-btn yoy-btn${yoyMetric==='saldo'?' active':''}" data-yoy="saldo" style="padding:4px 12px;font-size:11px">Saldo</button>
       </div>
     </div>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:14px">Unabhängig vom gewählten Zeitraum — berücksichtigt Konto-/Kategorie-/Tag-/Suchfilter</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:14px">Monatsvergleich bis zum letzten Buchungsdatum (${yoy.cutoff?yoy.cutoff.toLocaleDateString('de-DE'):'keine Daten'}); der letzte Monat wird in allen Jahren bis zum gleichen Kalendertag verglichen. Berücksichtigt Konto-/Kategorie-/Tag-/Suchfilter.</div>
     ${yoy.years.length<2
       ? '<div style="color:var(--muted);font-size:13px;padding:24px 0;text-align:center">Daten aus mindestens 2 Jahren nötig für einen Vergleich.</div>'
       : '<div class="chart-wrap" style="height:260px"><canvas id="c-yoy"></canvas></div><div style="font-size:11px;color:var(--muted);margin-top:8px">💡 Klick auf einen Monat zeigt die Buchungen aller Jahre für diesen Monat — auch wenn die Linien nah beieinander liegen.</div>'}
@@ -1634,9 +1749,10 @@ function renderZeitverlauf(main){
   makeChart('c-months',type,{labels:months.map(m=>m.label),datasets:monthDatasets},{});
 
   if(yoy.years.length>=2){
+    const yoyMonthCount=yoy.cutoff?yoy.cutoff.getMonth()+1:12;
     const yoyDatasets=yoy.years.map((y,i)=>({
       label:y,
-      data:yoy.data[y][yoyMetric].map(v=>yoyMetric==='aus'?Math.abs(v):v),
+      data:yoy.data[y][yoyMetric].slice(0,yoyMonthCount).map(v=>yoyMetric==='aus'?Math.abs(v):v),
       borderColor:COLORS[i%COLORS.length],
       backgroundColor:'transparent',
       fill:false,
@@ -1646,7 +1762,7 @@ function renderZeitverlauf(main){
       borderWidth:2
     }));
     makeChart('c-yoy','line',{
-      labels:MONTHS,
+      labels:MONTHS.slice(0,yoyMonthCount),
       datasets:yoyDatasets
     },{
       // 'index' statt 'nearest': ein Klick trifft die ganze Monatsspalte, nicht
@@ -1663,8 +1779,16 @@ function renderZeitverlauf(main){
     });
   }
 
+  const yearLabels=years.map(y=>{
+    const year=Number(y.k);
+    const startsBeforeYearEnds=currentFromDate===null||currentFromDate<=new Date(year,0,1);
+    const endsAfterYearBegins=currentToDate===null||currentToDate>=new Date(year,11,31);
+    if(startsBeforeYearEnds&&endsAfterYearBegins) return y.k;
+    const isCurrentYtd=year===new Date().getFullYear()&&startsBeforeYearEnds;
+    return `${y.k} (${isCurrentYtd?'YTD':'Teiljahr'})`;
+  });
   makeChart('c-years','bar',{
-    labels:years.map(y=>y.k),
+    labels:yearLabels,
     datasets:[
       {label:'Einnahmen',data:years.map(y=>y.ein),backgroundColor:TEAL+'99',borderRadius:4},
       {label:'Ausgaben',data:years.map(y=>y.aus),backgroundColor:RED+'99',borderRadius:4},
@@ -1683,6 +1807,7 @@ function openYoyDetail(years, monthIdx){
   const bodyEl=document.getElementById('yoy-detail-body');
   const totalEl=document.getElementById('yoy-detail-total');
   if(!panel||!titleEl||!bodyEl||!totalEl) return;
+  const cutoff=byMonthAcrossYears().cutoff;
 
   titleEl.textContent = `${MONTHS[monthIdx]} — ${years.join(' & ')} — Buchungen`;
 
@@ -1690,7 +1815,8 @@ function openYoyDetail(years, monthIdx){
   let grandTotal=0, grandCount=0;
 
   years.forEach((year,yi)=>{
-    const rows = allRows.filter(r => rowMatchesNonDateFilters(r) && r.year===year && r.month===monthIdx)
+    const rows = allRows.filter(r => rowMatchesNonDateFilters(r) && r.year===year && r.month===monthIdx
+      && (!cutoff||r.month<cutoff.getMonth()||r.date.getDate()<=cutoff.getDate()))
                          .sort((a,b)=>a.date-b.date);
     const yearTotal = rows.reduce((s,r)=>s+r.analyseBetrag,0);
     grandTotal+=yearTotal;
@@ -1706,8 +1832,8 @@ function openYoyDetail(years, monthIdx){
       bodyHtml += '<div style="padding:4px 0 8px 0;color:var(--muted);font-size:12px">Keine Buchungen in diesem Monat.</div>';
     } else {
       bodyHtml += rows.map(r=>{
-        const name=(r.beguenstigter||'—').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-        const cat=(r.hauptkat + (r.unterkat && r.unterkat!=='—' ? ' › '+r.unterkat : '')).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const name=escHtml(r.beguenstigter||'—');
+        const cat=escHtml(r.hauptkat + (r.unterkat && r.unterkat!=='—' ? ' › '+r.unterkat : ''));
         const cls=r.analyseBetrag>=0?'pos':'neg';
         return '<div class="mm-row">'
           +'<div><div class="mm-name">'+name+'</div><div class="mm-sub">'+cat+' · '+r.date.toLocaleDateString('de-DE')+'</div></div>'
@@ -1735,8 +1861,8 @@ function closeYoyDetail(){
 // ── KATEGORIEN ─────────────────────────────────────────────────────────────
 function renderKategorien(main){
   const haupt=byHaupt();
-  const ausHaupt=haupt.filter(d=>d.aus<0);
-  const einHaupt=haupt.filter(d=>d.ein>0);
+  const ausHaupt=limitPieCategories(haupt.filter(d=>d.aus<0),'aus');
+  const einHaupt=limitPieCategories(haupt.filter(d=>d.ein>0),'ein');
 
   // Drill-down: Unterkategorien der gewählten Hauptkategorie
   const selectedHaupt=filters.haupts.size===1?[...filters.haupts][0]:null;
@@ -1749,11 +1875,12 @@ function renderKategorien(main){
     });
     return Object.values(m).filter(d=>d.val<0).sort((a,b)=>a.val-b.val);
   })() : null;
+  const drillPieData=unterForHaupt?limitPieCategories(unterForHaupt,'val'):null;
 
   const drillSection = selectedHaupt && unterForHaupt && unterForHaupt.length ? `
   <div class="chart-grid chart-grid-2" style="margin-bottom:18px">
     <div class="chart-card">
-      <div class="chart-title">Unterkategorien: ${selectedHaupt}</div>
+      <div class="chart-title">Unterkategorien: ${escHtml(selectedHaupt)}</div>
       <div class="chart-wrap" style="height:250px"><canvas id="c-pie-drill"></canvas></div>
     </div>
     <div class="chart-card">
@@ -1762,13 +1889,13 @@ function renderKategorien(main){
         <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #1E293B;font-size:13px">
           <div style="display:flex;align-items:center;gap:8px">
             <div style="width:8px;height:8px;border-radius:50%;background:${COLORS[i%COLORS.length]};flex-shrink:0"></div>
-            <span style="color:#CBD5E1">${d.name}</span>
+            <span style="color:#CBD5E1">${escHtml(d.name)}</span>
           </div>
           <span style="color:${RED};font-family:var(--mono)">${fmt(d.val)}</span>
         </div>`).join('')}
       </div>
     </div>
-  </div>` : selectedHaupt ? `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:18px;color:var(--muted);font-size:13px;margin-bottom:18px">Keine Ausgaben-Unterkategorien für „${selectedHaupt}" im gewählten Zeitraum.</div>` : `
+  </div>` : selectedHaupt ? `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:18px;color:var(--muted);font-size:13px;margin-bottom:18px">Keine Ausgaben-Unterkategorien für „${escHtml(selectedHaupt)}" im gewählten Zeitraum.</div>` : `
   <div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:14px 18px;color:var(--muted);font-size:13px;margin-bottom:18px;display:flex;align-items:center;gap:8px">
     <span style="color:var(--teal)">💡</span> Wähle oben eine <strong style="color:var(--subtle)">Hauptkategorie</strong> im Filter, um deren Unterkategorien-Verteilung als Torte zu sehen.
   </div>`;
@@ -1787,7 +1914,7 @@ function renderKategorien(main){
         const arrow=d.delta>0?'▲':d.delta<0?'▼':'–';
         const pctLabel=d.pct===null?'neu':`${d.pct>0?'+':''}${d.pct.toFixed(0)}%`;
         return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--chart-td-row);font-size:13px">
-          <span style="color:var(--subtle)">${d.name}</span>
+          <span style="color:var(--subtle)">${escHtml(d.name)}</span>
           <div style="display:flex;align-items:center;gap:12px">
             <span style="font-family:var(--mono);color:var(--muted);font-size:11px">${fmt(d.cur)}</span>
             <span style="color:${col};font-weight:700;font-size:12px;min-width:58px;text-align:right">${arrow} ${pctLabel}</span>
@@ -1893,14 +2020,23 @@ function renderKategorien(main){
 
   const pieOpts={plugins:{legend:{position:'right',labels:{color:'#94A3B8',font:{size:10},boxWidth:10}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${fmt(ctx.parsed)}`}}},scales:{x:{display:false},y:{display:false}}};
 
-  makeChart('c-pie-kat','doughnut',{labels:ausHaupt.map(d=>d.name),datasets:[{data:ausHaupt.map(d=>Math.abs(d.aus)),backgroundColor:COLORS,borderWidth:0,hoverOffset:6}]},{...pieOpts});
-  makeChart('c-pie-ein','doughnut',{labels:einHaupt.map(d=>d.name),datasets:[{data:einHaupt.map(d=>d.ein),backgroundColor:COLORS,borderWidth:0,hoverOffset:6}]},{...pieOpts});
+  const pieClickOptions=items=>({
+    ...pieOpts,
+    onClick:(evt,elements)=>{
+      if(!elements.length) return;
+      const item=items[elements[0].index];
+      if(item&&!item.aggregate) drillToCategory(item.name);
+    },
+    onHover:(evt,elements)=>{ evt.native.target.style.cursor=elements.length?'pointer':'default'; }
+  });
+  makeChart('c-pie-kat','doughnut',{labels:ausHaupt.map(d=>d.name),datasets:[{data:ausHaupt.map(d=>Math.abs(d.aus)),backgroundColor:COLORS,borderWidth:0,hoverOffset:6}]},pieClickOptions(ausHaupt));
+  makeChart('c-pie-ein','doughnut',{labels:einHaupt.map(d=>d.name),datasets:[{data:einHaupt.map(d=>d.ein),backgroundColor:COLORS,borderWidth:0,hoverOffset:6}]},pieClickOptions(einHaupt));
 
   // Drill-down pie
   if(selectedHaupt && unterForHaupt && unterForHaupt.length){
     makeChart('c-pie-drill','doughnut',{
-      labels:unterForHaupt.map(d=>d.name),
-      datasets:[{data:unterForHaupt.map(d=>Math.abs(d.val)),backgroundColor:COLORS,borderWidth:0,hoverOffset:8}]
+      labels:drillPieData.map(d=>d.name),
+      datasets:[{data:drillPieData.map(d=>Math.abs(d.val)),backgroundColor:COLORS,borderWidth:0,hoverOffset:8}]
     },{...pieOpts});
   }
 }
@@ -1915,7 +2051,7 @@ function renderTags(main){
   <div class="chart-card" style="margin-bottom:20px"><div class="chart-title">Ausgaben nach Tags</div><div class="chart-wrap" style="height:${Math.max(160,ausTag.length*34)}px"><canvas id="c-tags"></canvas></div></div>
   <div class="tag-grid">${tags.map((t,i)=>`
     <div class="tag-card">
-      <div class="tag-header"><div class="tag-dot" style="background:${COLORS[i%COLORS.length]}"></div><span class="tag-name">${t.name}</span><span class="tag-count">${t.count}×</span></div>
+      <div class="tag-header"><div class="tag-dot" style="background:${COLORS[i%COLORS.length]}"></div><span class="tag-name">${escHtml(t.name)}</span><span class="tag-count">${t.count}×</span></div>
       ${t.aus<0?`<div class="tag-row"><span style="color:var(--muted)">Ausgaben</span><span style="color:${RED};font-family:var(--mono)">${fmt(t.aus)}</span></div>`:''}
       ${t.ein>0?`<div class="tag-row"><span style="color:var(--muted)">Einnahmen</span><span style="color:${TEAL};font-family:var(--mono)">${fmt(t.ein)}</span></div>`:''}
       <div class="tag-row tag-row-divider"><span style="color:var(--muted)">Gesamt</span><span style="color:${t.gesamt>=0?TEAL:RED};font-family:var(--mono)">${fmt(t.gesamt)}</span></div>
@@ -2319,7 +2455,7 @@ function renderKonten(main){
   const kpiCards = visibleKonten.map((c,i)=>`
     <div class="stat-card">
       <div class="stat-bar" style="background:${COLORS[i%COLORS.length]}"></div>
-      <div class="stat-label">${c.konto.toUpperCase()}</div>
+      <div class="stat-label">${escHtml(c.konto.toUpperCase())}</div>
       <div class="stat-value" style="color:${c.val>=0?TEAL:RED};font-size:19px">${fmt(c.val)}</div>
       <div style="color:var(--muted);font-size:10px;margin-top:4px">Stand: ${c.date.toLocaleDateString('de-DE')}</div>
     </div>`).join('');
@@ -2424,13 +2560,16 @@ function renderAusschluesse(main){
       : excl.map(ex=>`
         <div class="excl-card">
           <div class="excl-info">
-            <span class="excl-label">${ex.beguenstigter||'<em>beliebig</em>'}</span>
-            <span class="excl-sub">Unterkategorie: <strong>${ex.unterkat||'beliebig'}</strong></span>
+            <span class="excl-label">${ex.beguenstigter?escHtml(ex.beguenstigter):'<em>beliebig</em>'}</span>
+            <span class="excl-sub">Unterkategorie: <strong>${ex.unterkat?escHtml(ex.unterkat):'beliebig'}</strong></span>
           </div>
-          <button class="excl-del" onclick="deleteExclusion(${ex.id})">Entfernen</button>
+          <button class="excl-del" data-exclusion-id="${escHtml(ex.id)}">Entfernen</button>
         </div>`).join('')
     }
   </div>`;
+  main.querySelectorAll('[data-exclusion-id]').forEach(button=>{
+    button.addEventListener('click',()=>deleteExclusion(Number(button.dataset.exclusionId)));
+  });
 }
 
 function deleteExclusion(id){
@@ -2449,13 +2588,18 @@ function promptExclude(beguenstigter, unterkat){
     <div class="excl-modal-box">
       <div class="excl-modal-title">🚫 Buchung dauerhaft ausschließen</div>
       <div class="excl-modal-sub">Alle Buchungen die <em>beide</em> Kriterien erfüllen werden aus allen Ansichten und dem Saldo entfernt.</div>
-      <div class="excl-modal-row"><span class="excl-modal-label">BEGÜNSTIGTER (enthält)</span><div class="excl-modal-val">${beguenstigter||'—'}</div></div>
-      <div class="excl-modal-row"><span class="excl-modal-label">UNTERKATEGORIE (exakt)</span><div class="excl-modal-val">${unterkat||'—'}</div></div>
+      <div class="excl-modal-row"><span class="excl-modal-label">BEGÜNSTIGTER (enthält)</span><div class="excl-modal-val"></div></div>
+      <div class="excl-modal-row"><span class="excl-modal-label">UNTERKATEGORIE (exakt)</span><div class="excl-modal-val"></div></div>
       <div class="excl-modal-btns">
-        <button class="excl-modal-cancel" onclick="document.getElementById('excl-modal').remove()">Abbrechen</button>
-        <button class="excl-modal-confirm" onclick="confirmExclude('${beguenstigter.replace(/'/g,"\'")}','${unterkat.replace(/'/g,"\'")}')">Ausschließen</button>
+        <button class="excl-modal-cancel">Abbrechen</button>
+        <button class="excl-modal-confirm">Ausschließen</button>
       </div>
     </div>`;
+  const values=modal.querySelectorAll('.excl-modal-val');
+  values[0].textContent=beguenstigter||'—';
+  values[1].textContent=unterkat||'—';
+  modal.querySelector('.excl-modal-cancel').addEventListener('click',()=>modal.remove());
+  modal.querySelector('.excl-modal-confirm').addEventListener('click',()=>confirmExclude(beguenstigter,unterkat));
   modal.addEventListener('click',e=>{ if(e.target===modal) modal.remove(); });
   document.body.appendChild(modal);
 }
@@ -2477,20 +2621,26 @@ function renderBuchungen(main){
       <tbody>${slice.map(r=>`
         <tr>
           <td class="td-date">${r.date.toLocaleDateString('de-DE')}</td>
-          <td class="td-text" title="${r.konto}">${r.konto}</td>
-          <td class="td-text" title="${r.beguenstigter}">${r.beguenstigter||'—'}</td>
-          <td class="td-text" title="${r.verwendungszweck}">${r.verwendungszweck||'—'}</td>
-          <td class="td-text" title="${r.notiz}">${r.notiz||'—'}</td>
-          <td class="td-cat">${r.hauptkat}</td>
-          <td class="td-cat">${r.unterkat}</td>
-          <td><div style="display:flex;flex-wrap:wrap">${r.tags.map(t=>`<span class="tag-pill">${t}</span>`).join('')}</div></td>
+          <td class="td-text" title="${escHtml(r.konto)}">${escHtml(r.konto)}</td>
+          <td class="td-text" title="${escHtml(r.beguenstigter)}">${escHtml(r.beguenstigter||'—')}</td>
+          <td class="td-text" title="${escHtml(r.verwendungszweck)}">${escHtml(r.verwendungszweck||'—')}</td>
+          <td class="td-text" title="${escHtml(r.notiz)}">${escHtml(r.notiz||'—')}</td>
+          <td class="td-cat">${escHtml(r.hauptkat)}</td>
+          <td class="td-cat">${escHtml(r.unterkat)}</td>
+          <td><div style="display:flex;flex-wrap:wrap">${r.tags.map(t=>`<span class="tag-pill">${escHtml(t)}</span>`).join('')}</div></td>
           <td class="td-amt ${r.analyseBetrag>=0?'pos':'neg'}">${fmt(r.analyseBetrag)}</td>
-          <td><button class="excl-btn" onclick="promptExclude('${r.beguenstigter.replace(/'/g,"\\'")}','${r.unterkat.replace(/'/g,"\\'")}')">🚫</button></td>
+          <td><button class="excl-btn" data-row-id="${r.id}" aria-label="Buchung ausschließen">🚫</button></td>
         </tr>`).join('')}
       </tbody>
     </table>
     ${filtered.length>500?`<p class="table-note">Zeige 500 von ${filtered.length} — nutze Filter zum Eingrenzen.</p>`:''}
   </div>`;
+  main.querySelectorAll('.excl-btn[data-row-id]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const row=allRows.find(item=>item.id===Number(button.dataset.rowId));
+      if(row) promptExclude(row.beguenstigter,row.unterkat);
+    });
+  });
 }
 
 
@@ -2506,8 +2656,9 @@ function buildFilterSummaryText(){
   if(filters.unters.size) parts.push('Unterkat.: '+[...filters.unters].join(', '));
   if(filters.tags.size)   parts.push('Tags: '+[...filters.tags].join(', '));
   if(filters.umsatzart!=='alle') parts.push('Umsatzart: '+filters.umsatzart);
+  if(filters.includeTransfers) parts.push('Umbuchungen einbezogen');
   if(filters.search)      parts.push('Suche: „'+filters.search+'"');
-  return parts.length ? parts.join(' &nbsp;·&nbsp; ') : 'Keine aktiven Filter (alle Buchungen)';
+  return parts.length ? parts.join(' · ') : 'Keine aktiven Filter (alle Buchungen)';
 }
 
 function fmtReport(n){
@@ -2538,7 +2689,7 @@ function generateReport(){
 
   const hauptRows=haupt.map(d=>`
     <tr>
-      <td>${d.name}</td>
+      <td>${escHtml(d.name)}</td>
       <td style="text-align:right">${d.ein>0?fmtAmt(d.ein):'—'}</td>
       <td style="text-align:right">${d.aus<0?fmtAmt(d.aus):'—'}</td>
       <td style="text-align:right">${fmtAmt(d.ein+d.aus)}</td>
@@ -2546,7 +2697,7 @@ function generateReport(){
 
   const unterRows=unter.filter(d=>d.aus<0||d.ein>0).map(d=>`
     <tr>
-      <td style="color:#64748b">${d.name}</td>
+      <td style="color:#64748b">${escHtml(d.name)}</td>
       <td style="text-align:right">${d.ein>0?fmtAmt(d.ein):'—'}</td>
       <td style="text-align:right">${d.aus<0?fmtAmt(d.aus):'—'}</td>
       <td style="text-align:right">${fmtAmt(d.ein+d.aus)}</td>
@@ -2562,7 +2713,7 @@ function generateReport(){
 
   const tagRows=tagData.length?tagData.map(td=>`
     <tr>
-      <td>${td.name}</td>
+      <td>${escHtml(td.name)}</td>
       <td style="text-align:center">${td.count}</td>
       <td style="text-align:right">${td.ein>0?fmtAmt(td.ein):'—'}</td>
       <td style="text-align:right">${td.aus<0?fmtAmt(td.aus):'—'}</td>
@@ -2572,9 +2723,9 @@ function generateReport(){
   const buchRows=filtered.slice(0,50).map(r=>`
     <tr>
       <td style="white-space:nowrap;font-size:11px">${r.date.toLocaleDateString('de-DE')}</td>
-      <td style="font-size:11px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.beguenstigter||'—'}</td>
-      <td style="font-size:11px">${r.hauptkat}</td>
-      <td style="font-size:11px">${r.unterkat}</td>
+      <td style="font-size:11px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(r.beguenstigter||'—')}</td>
+      <td style="font-size:11px">${escHtml(r.hauptkat)}</td>
+      <td style="font-size:11px">${escHtml(r.unterkat)}</td>
       <td style="text-align:right;font-size:11px">${fmtAmt(r.analyseBetrag)}</td>
     </tr>`).join('');
 
@@ -2632,9 +2783,9 @@ function generateReport(){
 </head>
 <body>
   <h1>Haushaltsbuch Bericht</h1>
-  <div class="meta">Erstellt: ${now} &nbsp;·&nbsp; Datei: ${fileName} &nbsp;·&nbsp; Buchungen: ${filtered.length}</div>
+  <div class="meta">Erstellt: ${now} &nbsp;·&nbsp; Datei: ${escHtml(fileName)} &nbsp;·&nbsp; Buchungen: ${filtered.length}</div>
 
-  <div class="filter-box"><strong>Filter:</strong> &nbsp;${filterText}</div>
+  <div class="filter-box"><strong>Filter:</strong> &nbsp;${escHtml(filterText)}</div>
 
   <div class="kpi-grid">
     <div class="kpi" style="border-top-color:#0d9488"><div class="kpi-label">Einnahmen</div><div class="kpi-value" style="color:#0d9488">${fmtReport(t.einnahmen)}</div></div>
@@ -2744,9 +2895,13 @@ document.getElementById('f-date-from').addEventListener('change',e=>{ filters.da
 document.getElementById('f-date-to').addEventListener('change',e=>{ filters.dateTo=e.target.value; activePresetId=null; renderFpBar(); applyFilters(); render(); saveActiveFilterState(); });
 
 document.getElementById('f-search').addEventListener('input',e=>{ filters.search=e.target.value; activePresetId=null; renderFpBar(); applyFilters(); render(); saveActiveFilterState(); });
+document.getElementById('f-include-transfers').addEventListener('change',e=>{
+  filters.includeTransfers=e.target.checked;
+  activePresetId=null; renderFpBar(); applyFilters(); render(); saveActiveFilterState();
+});
 document.getElementById('fp-save-btn').addEventListener('click', promptSaveFilterPreset);
 document.getElementById('filter-reset-btn').addEventListener('click',()=>{
-  filters={preset:'laufendesJahr',dateFrom:'',dateTo:'',konten:new Set(),haupts:new Set(),unters:new Set(),tags:new Set(),umsatzart:'alle',search:''};
+  filters={preset:'laufendesJahr',dateFrom:'',dateTo:'',konten:new Set(),haupts:new Set(),unters:new Set(),tags:new Set(),umsatzart:'alle',search:'',includeTransfers:false};
   activePresetId=null;
   document.getElementById('f-preset').value='laufendesJahr';
   document.getElementById('date-range-group').style.display='none';
@@ -2754,6 +2909,7 @@ document.getElementById('filter-reset-btn').addEventListener('click',()=>{
   document.getElementById('f-date-to').value='';
   document.getElementById('f-umsatzart').value='alle';
   document.getElementById('f-search').value='';
+  document.getElementById('f-include-transfers').checked=false;
   buildFilters(); applyFilters(); render(); renderFpBar(); saveActiveFilterState();
 });
 

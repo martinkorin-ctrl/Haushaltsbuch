@@ -6,7 +6,7 @@ Die folgenden Spezifikationen beschreiben Zweck, benötigte Daten und mögliche 
 
 - **Ziel:** Monatlichen Cashflow und Netto-Überschuss auf einen Blick erfassen.
 - **Daten:** Einnahmen und Ausgaben je Monat.
-- **Kennzahlen:** Netto-Überschuss in Euro = Einnahmen − Ausgaben. Sparquote in Prozent = (Einnahmen − Ausgaben) / Einnahmen. Bei Einnahmen von null keine Sparquote berechnen.
+- **Kennzahlen:** Netto-Überschuss in Euro = Einnahmen − Ausgaben. Sparquote in Prozent = (Einnahmen − Ausgaben) / Einnahmen. Bei Einnahmen von null keine Sparquote berechnen. Zusätzlich durchschnittliche Ausgaben pro Monat im gewählten Zeitraum.
 - **Darstellung:** Gruppierte Balken für Einnahmen und Ausgaben. Optional Ausgaben nach Kategorien stapeln und Netto-Überschuss oder Sparquote als Linie ergänzen.
 - **Ergänzung:** KPI-Karten oberhalb des Diagramms für Netto-Überschuss und Sparquote.
 
@@ -14,15 +14,15 @@ Die folgenden Spezifikationen beschreiben Zweck, benötigte Daten und mögliche 
 
 - **Ziel:** Größte Kostentreiber und ihren Anteil an den Ausgaben im gewählten Zeitraum erkennen.
 - **Daten:** Ausgaben nach Haupt- und Unterkategorien.
-- **Darstellung:** Donut-Diagramm für höchstens 6–8 Hauptkategorien; bei mehr Kategorien oder Unterkategorien horizontales Balkendiagramm verwenden.
-- **Interaktion:** Drill-down ermöglichen: Die Auswahl einer Kategorie, etwa „Lebensmittel“, zeigt zugehörige Unterkategorien, Händler oder Buchungen.
+- **Darstellung:** Donut-Diagramm für höchstens 6–8 Segmente; weitere Kategorien zu „Weitere“ zusammenfassen. Bei vielen Unterkategorien horizontales Balkendiagramm verwenden.
+- **Interaktion:** Segment-Klick öffnet Drill-down zur Kategorie; Unterkategorien, Händler oder Buchungen zeigen.
 
 ## 3. Fixkosten und variable Kosten
 
 - **Ziel:** Monatliche Fixkosten und den durch variable Ausgaben beeinflussbaren Anteil vergleichen.
 - **Daten:** Monatliche Ausgaben, eingeordnet als Fixkosten (z. B. Miete, Strom, Abos, Versicherungen) oder variable Kosten (z. B. Shopping, Restaurant, Urlaub).
 - **Darstellung:** Gestapeltes Balkendiagramm oder zwei gegenüberliegende Fortschrittsbalken (Bullet Chart).
-- **Vergleich:** Für beide Kostenarten denselben Zeitraum und dieselbe Währung verwenden.
+- **Vergleich:** Für beide Kostenarten denselben Zeitraum und dieselbe Währung verwenden. Nur umsetzen, wenn die Daten eine belastbare Fix/Variabel-Klassifizierung liefern.
 
 ## 4. Vermögens- und Kontostandsentwicklung
 
@@ -42,4 +42,5 @@ Die folgenden Spezifikationen beschreiben Zweck, benötigte Daten und mögliche 
 - **Daten:** Monatliche Ausgaben je Kategorie für den gewählten Zeitraum; optional ein monatliches Budget-Limit.
 - **Darstellung:** Liniendiagramm für ausgewählte Kategorien oder Heatmap mit Monaten auf der X-Achse, Kategorien auf der Y-Achse und Beträgen als Farbintensität.
 - **Ergänzungen:** Optional den gleitenden Durchschnitt (z. B. 3 Monate) und das monatliche Budget-Limit als gestrichelte Linie darstellen.
+- Fehlende Kalendermonate werden als Nullwerte aufgefüllt; ein 3-Monats-Mittelwert wird erst nach drei vollständigen Monaten angezeigt.
 - **Beispiele:** „Auswärts essen“ und „Online-Shopping“ als Kategorien; Autoreparaturen oder Weihnachtsgeschenke als mögliche Ursachen einzelner Ausreißer.
