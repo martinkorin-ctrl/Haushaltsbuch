@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.9
+- Optionale Firebase-Anmeldung und geräteübergreifende Synchronisierung von Filter-Presets und zuletzt aktivem Filter; Finanzdaten bleiben lokal.
+- Letzten aktiven Filter auch lokal im Browser wiederherstellen.
+
 ## v2.8
 - Smartphone-Layout für Safari: responsive Navigation, kompakte Filter, einspaltige Diagramme und Safe-Area-Abstände.
 

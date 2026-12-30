@@ -3,10 +3,13 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-<title>Haushaltsbuch – Finanzguru v2.8</title>
+<title>Haushaltsbuch – Finanzguru v2.9</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -67,6 +70,13 @@ nav{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;gap
 .filter-input::placeholder{color:var(--muted)}
 .filter-reset{background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.3);border-radius:8px;color:var(--red);padding:5px 10px;font-size:12px}
 .filter-count{margin-left:auto;color:var(--muted);font-size:12px}
+#filter-sync-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-left:auto}
+#filter-sync-status{color:var(--muted);font-size:11px}
+.sync-btn{background:var(--bg4);border:1px solid var(--border);border-radius:8px;color:var(--dim);padding:5px 10px;font-size:12px}
+.sync-btn:hover{border-color:var(--teal);color:var(--teal)}
+#filter-sync-form{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#filter-sync-form input{background:var(--bg4);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 9px;font-size:12px;min-width:150px}
+#filter-sync-form input::placeholder{color:var(--muted)}
 
 /* ── Main content ── */
 main{flex:1;overflow-y:auto;padding:22px 18px}
@@ -397,11 +407,11 @@ input[type="date"].filter-input{color-scheme:dark}.light input[type="date"].filt
 <div id="upload-screen">
   <div class="upload-icon">📊</div>
   <h1 class="upload-title">Haushaltsbuch</h1>
-  <p class="upload-sub">Lade deine Finanzguru-Exportdatei (.xlsx) hoch und analysiere deine Finanzen interaktiv — alle Daten bleiben lokal auf deinem Gerät.</p>
+  <p class="upload-sub">Lade deine Finanzguru-Exportdatei (.xlsx) hoch und analysiere deine Finanzen interaktiv — Finanzdaten werden lokal auf deinem Gerät verarbeitet.</p>
   <button class="upload-btn" onclick="document.getElementById('file-input').click()">XLSX-Datei öffnen</button>
   <div class="upload-drop" id="drop-zone">oder Datei hier hineinziehen</div>
   <p id="error-msg">Fehler beim Laden der Datei.</p>
-  <p class="upload-note">Keine Internetverbindung nötig · Nichts wird hochgeladen</p>
+  <p class="upload-note">Finanzdaten bleiben lokal · Nur Filtereinstellungen werden optional synchronisiert</p>
   <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none"/>
 </div>
 
@@ -410,7 +420,7 @@ input[type="date"].filter-input{color-scheme:dark}.light input[type="date"].filt
   <header>
     <div class="header-left">
       <span class="header-logo">⬡</span>
-      <span class="header-title">Haushaltsbuch</span><span style="background:var(--bg4);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:10px;padding:2px 7px;font-family:var(--mono);letter-spacing:.3px">v2.8</span>
+      <span class="header-title">Haushaltsbuch</span><span style="background:var(--bg4);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:10px;padding:2px 7px;font-family:var(--mono);letter-spacing:.3px">v2.9</span>
       <span class="header-file" id="header-file"></span>
     </div>
     <div style="display:flex;align-items:center;gap:8px">
@@ -464,6 +474,18 @@ input[type="date"].filter-input{color-scheme:dark}.light input[type="date"].filt
     <span style="color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.4px">GESPEICHERTE FILTER</span>
     <div id="fp-chips" style="display:flex;gap:6px;flex-wrap:wrap;flex:1"></div>
     <button id="fp-save-btn" style="background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.35);border-radius:8px;color:var(--teal);padding:5px 14px;font-size:12px;font-family:var(--font)">+ Aktuellen Filter speichern</button>
+    <div id="filter-sync-controls">
+      <span id="filter-sync-status" role="status">Filter nur lokal</span>
+      <button class="sync-btn" id="filter-sync-toggle">Synchronisierung anmelden</button>
+      <button class="sync-btn" id="filter-sync-signout" style="display:none">Abmelden</button>
+      <div id="filter-sync-form" style="display:none">
+        <input id="filter-sync-email" type="email" placeholder="E-Mail" autocomplete="username"/>
+        <input id="filter-sync-password" type="password" placeholder="Passwort" autocomplete="current-password"/>
+        <button class="sync-btn" id="filter-sync-login">Anmelden</button>
+        <button class="sync-btn" id="filter-sync-reset">Passwort zurücksetzen</button>
+        <button class="sync-btn" id="filter-sync-cancel">Abbrechen</button>
+      </div>
+    </div>
   </div>
   <main id="main-content"></main>
 </div>
@@ -515,12 +537,50 @@ loadExclusions();
 // ── Filter Presets (saved filter views) ───────────────────────────────────────
 let filterPresets = [];
 let activePresetId = null;
+let activeFilterSnapshot = null;
+let filterSyncUser = null;
+let filterSyncAuth = null;
+let filterSyncDb = null;
+let filterSyncUnsubscribe = null;
+let filterSyncTimer = null;
+let filterSyncReady = false;
+let applyingRemoteFilterState = false;
+
+function setFilterSyncStatus(message, isError=false){
+  const status=document.getElementById('filter-sync-status');
+  if(!status) return;
+  status.textContent=message;
+  status.style.color=isError?'var(--red)':'var(--muted)';
+}
 
 function loadFilterPresets(){
-  try{ filterPresets=JSON.parse(localStorage.getItem('hb-filter-presets')||'[]'); }catch(e){ filterPresets=[]; }
+  try{ filterPresets=normalizeFilterPresets(JSON.parse(localStorage.getItem('hb-filter-presets')||'[]')); }
+  catch(e){ filterPresets=[]; setFilterSyncStatus('Lokale Filter konnten nicht gelesen werden',true); }
 }
 function saveFilterPresets(){
-  try{ localStorage.setItem('hb-filter-presets',JSON.stringify(filterPresets)); }catch(e){}
+  try{ localStorage.setItem('hb-filter-presets',JSON.stringify(filterPresets)); }
+  catch(e){ setFilterSyncStatus('Lokales Speichern fehlgeschlagen: '+e.message,true); }
+}
+
+function normalizeFilterSnapshot(snap){
+  if(!snap||typeof snap!=='object') return null;
+  return {
+    preset:typeof snap.preset==='string'?snap.preset:'alle',
+    dateFrom:typeof snap.dateFrom==='string'?snap.dateFrom:'',
+    dateTo:typeof snap.dateTo==='string'?snap.dateTo:'',
+    konten:Array.isArray(snap.konten)?snap.konten.filter(v=>typeof v==='string'):[],
+    haupts:Array.isArray(snap.haupts)?snap.haupts.filter(v=>typeof v==='string'):[],
+    unters:Array.isArray(snap.unters)?snap.unters.filter(v=>typeof v==='string'):[],
+    tags:Array.isArray(snap.tags)?snap.tags.filter(v=>typeof v==='string'):[],
+    umsatzart:typeof snap.umsatzart==='string'?snap.umsatzart:'alle',
+    search:typeof snap.search==='string'?snap.search:''
+  };
+}
+
+function normalizeFilterPresets(value){
+  if(!Array.isArray(value)) return [];
+  return value.filter(p=>p&&['string','number'].includes(typeof p.id)&&typeof p.name==='string'&&normalizeFilterSnapshot(p.snapshot))
+    .map(p=>({id:p.id,name:p.name.slice(0,40),snapshot:normalizeFilterSnapshot(p.snapshot)}));
 }
 
 function filtersToSnapshot(){
@@ -538,36 +598,199 @@ function filtersToSnapshot(){
 }
 
 function snapshotToFilters(snap){
-  filters.preset   = snap.preset   || 'alle';
-  filters.dateFrom = snap.dateFrom || '';
-  filters.dateTo   = snap.dateTo   || '';
-  filters.konten   = new Set(snap.konten  || []);
-  filters.haupts   = new Set(snap.haupts  || []);
-  filters.unters   = new Set(snap.unters  || []);
-  filters.tags     = new Set(snap.tags    || []);
-  filters.umsatzart= snap.umsatzart|| 'ale';
-  filters.search   = snap.search   || '';
+  const normalized=normalizeFilterSnapshot(snap);
+  if(!normalized) return;
+  filters.preset   = normalized.preset;
+  filters.dateFrom = normalized.dateFrom;
+  filters.dateTo   = normalized.dateTo;
+  filters.konten   = new Set(normalized.konten);
+  filters.haupts   = new Set(normalized.haupts);
+  filters.unters   = new Set(normalized.unters);
+  filters.tags     = new Set(normalized.tags);
+  filters.umsatzart= normalized.umsatzart;
+  filters.search   = normalized.search;
+}
+
+function saveActiveFilterState(){
+  activeFilterSnapshot=filtersToSnapshot();
+  try{
+    localStorage.setItem('hb-active-filter',JSON.stringify(activeFilterSnapshot));
+    if(activePresetId!==null) localStorage.setItem('hb-active-filter-id',String(activePresetId));
+    else localStorage.removeItem('hb-active-filter-id');
+  }catch(e){ setFilterSyncStatus('Lokales Speichern fehlgeschlagen: '+e.message,true); }
+  if(!applyingRemoteFilterState) scheduleFilterSync();
+}
+
+function mergeFilterPresetLists(localPresets,remotePresets){
+  const merged=new Map();
+  localPresets.forEach(p=>merged.set(String(p.id),p));
+  remotePresets.forEach(p=>merged.set(String(p.id),p));
+  return [...merged.values()];
+}
+
+function scheduleFilterSync(){
+  if(!filterSyncUser||!filterSyncDb||!filterSyncReady||applyingRemoteFilterState) return;
+  clearTimeout(filterSyncTimer);
+  setFilterSyncStatus('Synchronisierung läuft …');
+  filterSyncTimer=setTimeout(()=>{
+    filterSyncTimer=null;
+    writeFilterStateToCloud();
+  },500);
+}
+
+async function writeFilterStateToCloud(){
+  if(!filterSyncUser||!filterSyncDb) return;
+  try{
+    await filterSyncDb.collection('users').doc(filterSyncUser.uid).set({
+      filterPresets,
+      activeFilter:activeFilterSnapshot||filtersToSnapshot(),
+      activePresetId,
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    },{merge:true});
+    setFilterSyncStatus('Filter synchronisiert');
+  }catch(e){
+    setFilterSyncStatus('Synchronisierung fehlgeschlagen: '+e.message,true);
+  }
+}
+
+function applySyncedFilterSnapshot(snapshot){
+  const normalized=normalizeFilterSnapshot(snapshot);
+  if(!normalized) return;
+  activeFilterSnapshot=normalized;
+  snapshotToFilters(normalized);
+  if(allRows.length){
+    applyingRemoteFilterState=true;
+    try{
+      applySnapshotToUI();
+      applyFilters();
+      render();
+    }finally{
+      applyingRemoteFilterState=false;
+    }
+  }
+}
+
+function applyRemoteFilterState(data,firstSnapshot){
+  const remotePresets=normalizeFilterPresets(data?.filterPresets);
+  if(firstSnapshot){
+    const merged=mergeFilterPresetLists(filterPresets,remotePresets);
+    const hasCloudData=!!data;
+    filterPresets=hasCloudData?merged:filterPresets;
+    activePresetId=hasCloudData&&data.activePresetId!=null?data.activePresetId:activePresetId;
+    const remoteSnapshot=normalizeFilterSnapshot(data?.activeFilter);
+    const snapshot=remoteSnapshot||activeFilterSnapshot||filtersToSnapshot();
+    applySyncedFilterSnapshot(snapshot);
+    if(!hasCloudData||JSON.stringify(merged)!==JSON.stringify(remotePresets)||!remoteSnapshot){
+      scheduleFilterSync();
+    }
+  }else{
+    filterPresets=remotePresets;
+    activePresetId=data?.activePresetId??null;
+    const remoteSnapshot=normalizeFilterSnapshot(data?.activeFilter);
+    if(remoteSnapshot) applySyncedFilterSnapshot(remoteSnapshot);
+  }
+  saveFilterPresets();
+  try{
+    if(activePresetId!==null) localStorage.setItem('hb-active-filter-id',String(activePresetId));
+    else localStorage.removeItem('hb-active-filter-id');
+    if(activeFilterSnapshot) localStorage.setItem('hb-active-filter',JSON.stringify(activeFilterSnapshot));
+  }catch(e){ setFilterSyncStatus('Lokales Speichern fehlgeschlagen: '+e.message,true); }
+  renderFpBar();
+}
+
+function initializeFilterSync(){
+  if(typeof firebase==='undefined'){
+    setFilterSyncStatus('Firebase SDK nicht geladen – Filter nur lokal',true);
+    document.getElementById('filter-sync-toggle').disabled=true;
+    return;
+  }
+  if(location.protocol==='file:'){
+    setFilterSyncStatus('Synchronisierung erst über HTTPS verfügbar');
+    document.getElementById('filter-sync-toggle').disabled=true;
+    return;
+  }
+  try{
+    const firebaseConfig={
+      apiKey:'AIzaSyBBYl4cTeN3vSJw2HjYE-HmPsFb_b_yOYk',
+      authDomain:'haushaltsbuch-76a46.firebaseapp.com',
+      projectId:'haushaltsbuch-76a46',
+      storageBucket:'haushaltsbuch-76a46.firebasestorage.app',
+      messagingSenderId:'678731940112',
+      appId:'1:678731940112:web:7c49af27573dd1e1a36595'
+    };
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    filterSyncAuth=firebase.auth();
+    filterSyncDb=firebase.firestore();
+    filterSyncAuth.onAuthStateChanged(user=>{
+      filterSyncUser=user;
+      filterSyncReady=false;
+      if(filterSyncUnsubscribe){ filterSyncUnsubscribe(); filterSyncUnsubscribe=null; }
+      updateFilterSyncUI();
+      if(!user){
+        clearTimeout(filterSyncTimer);
+        setFilterSyncStatus('Nicht angemeldet – Filter nur lokal');
+        return;
+      }
+      setFilterSyncStatus('Lade synchronisierte Filter …');
+      let firstSnapshot=true;
+      filterSyncUnsubscribe=filterSyncDb.collection('users').doc(user.uid).onSnapshot(snapshot=>{
+        if(snapshot.metadata.hasPendingWrites) return;
+        const isInitial=firstSnapshot;
+        firstSnapshot=false;
+        filterSyncReady=true;
+        applyRemoteFilterState(snapshot.exists?snapshot.data():null,isInitial);
+        if(isInitial&&!filterSyncTimer) setFilterSyncStatus('Filter synchronisiert');
+      },error=>{
+        setFilterSyncStatus('Synchronisierung fehlgeschlagen: '+error.message,true);
+      });
+    },error=>{
+      setFilterSyncStatus('Firebase-Anmeldung fehlgeschlagen: '+error.message,true);
+    });
+  }catch(e){
+    setFilterSyncStatus('Firebase konnte nicht gestartet werden: '+e.message,true);
+  }
+}
+
+function updateFilterSyncUI(){
+  const signedIn=!!filterSyncUser;
+  document.getElementById('filter-sync-toggle').style.display=signedIn?'none':'inline-block';
+  document.getElementById('filter-sync-signout').style.display=signedIn?'inline-block':'none';
+  document.getElementById('filter-sync-form').style.display='none';
+  if(signedIn) setFilterSyncStatus('Angemeldet: '+filterSyncUser.email);
+}
+
+async function authenticateFilterSync(action){
+  const email=document.getElementById('filter-sync-email').value.trim();
+  const password=document.getElementById('filter-sync-password').value;
+  if(!email){ setFilterSyncStatus('Bitte eine E-Mail-Adresse eingeben',true); return; }
+  if(action==='login'&&!password){ setFilterSyncStatus('Bitte ein Passwort eingeben',true); return; }
+  setFilterSyncStatus('Anfrage wird verarbeitet …');
+  try{
+    if(action==='login') await filterSyncAuth.signInWithEmailAndPassword(email,password);
+    else await filterSyncAuth.sendPasswordResetEmail(email);
+    if(action==='reset'){
+      setFilterSyncStatus('E-Mail zum Zurücksetzen wurde gesendet');
+      document.getElementById('filter-sync-password').value='';
+    }
+  }catch(e){
+    setFilterSyncStatus('Anmeldung fehlgeschlagen: '+e.message,true);
+  }
 }
 
 function applySnapshotToUI(){
-  // preset dropdown
-  const psel = document.getElementById('f-preset');
-  if(psel) psel.value = filters.preset;
   const rg = document.getElementById('date-range-group');
   if(rg) rg.style.display = filters.preset==='custom' ? 'flex' : 'none';
   const df = document.getElementById('f-date-from');
   const dt = document.getElementById('f-date-to');
   if(df) df.value = filters.dateFrom;
   if(dt) dt.value = filters.dateTo;
-  // umsatzart
-  const ua = document.getElementById('f-umsatzart');
-  if(ua) ua.value = filters.umsatzart;
-  // search
   const sr = document.getElementById('f-search');
   if(sr) sr.value = filters.search;
-  // multiselects: rebuild with correct selections
-  updateUnterFilter();
   buildFilters();
+  const psel = document.getElementById('f-preset');
+  if(psel) psel.value = filters.preset;
+  const ua = document.getElementById('f-umsatzart');
+  if(ua) ua.value = filters.umsatzart;
 }
 
 function saveCurrentFilterAs(name){
@@ -575,6 +798,7 @@ function saveCurrentFilterAs(name){
   filterPresets.push({ id, name, snapshot: filtersToSnapshot() });
   saveFilterPresets();
   activePresetId = id;
+  saveActiveFilterState();
   renderFpBar();
 }
 
@@ -582,6 +806,7 @@ function deleteFilterPreset(id){
   filterPresets = filterPresets.filter(p=>p.id!==id);
   if(activePresetId===id) activePresetId=null;
   saveFilterPresets();
+  scheduleFilterSync();
   renderFpBar();
 }
 
@@ -594,6 +819,7 @@ function applyFilterPreset(id){
   applyFilters();
   render();
   renderFpBar();
+  saveActiveFilterState();
 }
 
 function renderFpBar(){
@@ -662,6 +888,12 @@ function confirmSavePreset(){
 }
 
 loadFilterPresets();
+try{
+  activeFilterSnapshot=normalizeFilterSnapshot(JSON.parse(localStorage.getItem('hb-active-filter')||'null'));
+  const storedActiveId=localStorage.getItem('hb-active-filter-id');
+  if(storedActiveId!==null) activePresetId=Number.isNaN(Number(storedActiveId))?storedActiveId:Number(storedActiveId);
+  if(activeFilterSnapshot) snapshotToFilters(activeFilterSnapshot);
+}catch(e){ setFilterSyncStatus('Lokale Filter konnten nicht geladen werden',true); }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 function fmt(n){ return new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n||0); }
@@ -763,13 +995,16 @@ function loadFile(file){
       }).filter(r=>r.date);
       document.getElementById('header-file').textContent=file.name;
       document.getElementById('report-btn').style.display='inline-block';
-      filters={preset:'laufendesJahr',dateFrom:'',dateTo:'',konten:new Set(),haupts:new Set(),unters:new Set(),tags:new Set(),umsatzart:'alle',search:''};
+      if(activeFilterSnapshot) snapshotToFilters(activeFilterSnapshot);
+      else filters={preset:'laufendesJahr',dateFrom:'',dateTo:'',konten:new Set(),haupts:new Set(),unters:new Set(),tags:new Set(),umsatzart:'alle',search:''};
       document.getElementById('upload-screen').style.display='none';
       document.getElementById('app').style.display='flex';
       buildFilters();
+      applySnapshotToUI();
       applyFilters();
       render();
       renderFpBar();
+      saveActiveFilterState();
     }catch(ex){
       const el=document.getElementById('error-msg');
       el.textContent='Fehler: '+ex.message; el.style.display='block';
@@ -882,10 +1117,10 @@ function buildFilters(){
   const allTagsList=unique([...new Set(allRows.flatMap(r=>r.tags))]);
   const years=unique(allRows.map(r=>r.year).filter(Boolean).map(String)).sort();
 
-  createMultiSelect('ms-konto', konten, 'konten', 'Alle Konten', ()=>{activePresetId=null;renderFpBar();applyFilters();render();});
-  createMultiSelect('ms-haupt', hauptkats, 'haupts', 'Alle Hauptkat.', ()=>{activePresetId=null;renderFpBar();updateUnterFilter();applyFilters();render();});
+  createMultiSelect('ms-konto', konten, 'konten', 'Alle Konten', ()=>{activePresetId=null;renderFpBar();applyFilters();render();saveActiveFilterState();});
+  createMultiSelect('ms-haupt', hauptkats, 'haupts', 'Alle Hauptkat.', ()=>{activePresetId=null;renderFpBar();updateUnterFilter();applyFilters();render();saveActiveFilterState();});
   updateUnterFilter(); // initial: zeigt Unterkat. abhängig von aktueller Hauptkat.-Auswahl
-  createMultiSelect('ms-tag', allTagsList, 'tags', 'Alle Tags', ()=>{activePresetId=null;renderFpBar();applyFilters();render();});
+  createMultiSelect('ms-tag', allTagsList, 'tags', 'Alle Tags', ()=>{activePresetId=null;renderFpBar();applyFilters();render();saveActiveFilterState();});
 
   fillSelect('f-umsatzart',['alle',...umsatzarten]);
 
@@ -922,7 +1157,7 @@ function updateUnterFilter(){
   const unter=unique(src.map(r=>r.unterkat).filter(k=>k&&k!=='—'));
   const validUnters=new Set([...filters.unters].filter(u=>unter.includes(u)));
   filters.unters=validUnters;
-  createMultiSelect('ms-unter', unter, 'unters', 'Alle Unterkat.', ()=>{activePresetId=null;renderFpBar();applyFilters();render();});
+  createMultiSelect('ms-unter', unter, 'unters', 'Alle Unterkat.', ()=>{activePresetId=null;renderFpBar();applyFilters();render();saveActiveFilterState();});
 }
 
 // ── Date preset helper ─────────────────────────────────────────────────────
@@ -2472,7 +2707,7 @@ document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>
 
 // Umsatzart simple select (unchanged)
 document.getElementById('f-umsatzart').addEventListener('change',e=>{
-  filters.umsatzart=e.target.value; activePresetId=null; renderFpBar(); applyFilters(); render();
+  filters.umsatzart=e.target.value; activePresetId=null; renderFpBar(); applyFilters(); render(); saveActiveFilterState();
 });
 
 document.getElementById('f-preset').addEventListener('change',e=>{
@@ -2480,24 +2715,44 @@ document.getElementById('f-preset').addEventListener('change',e=>{
   const rg=document.getElementById('date-range-group');
   rg.style.display=filters.preset==='custom'?'flex':'none';
   if(filters.preset!=='custom'){ filters.dateFrom=''; filters.dateTo=''; }
-  activePresetId=null; renderFpBar(); applyFilters(); render();
+  activePresetId=null; renderFpBar(); applyFilters(); render(); saveActiveFilterState();
 });
 
-document.getElementById('f-date-from').addEventListener('change',e=>{ filters.dateFrom=e.target.value; activePresetId=null; renderFpBar(); applyFilters(); render(); });
-document.getElementById('f-date-to').addEventListener('change',e=>{ filters.dateTo=e.target.value; activePresetId=null; renderFpBar(); applyFilters(); render(); });
+document.getElementById('f-date-from').addEventListener('change',e=>{ filters.dateFrom=e.target.value; activePresetId=null; renderFpBar(); applyFilters(); render(); saveActiveFilterState(); });
+document.getElementById('f-date-to').addEventListener('change',e=>{ filters.dateTo=e.target.value; activePresetId=null; renderFpBar(); applyFilters(); render(); saveActiveFilterState(); });
 
-document.getElementById('f-search').addEventListener('input',e=>{ filters.search=e.target.value; activePresetId=null; renderFpBar(); applyFilters(); render(); });
+document.getElementById('f-search').addEventListener('input',e=>{ filters.search=e.target.value; activePresetId=null; renderFpBar(); applyFilters(); render(); saveActiveFilterState(); });
 document.getElementById('fp-save-btn').addEventListener('click', promptSaveFilterPreset);
 document.getElementById('filter-reset-btn').addEventListener('click',()=>{
   filters={preset:'laufendesJahr',dateFrom:'',dateTo:'',konten:new Set(),haupts:new Set(),unters:new Set(),tags:new Set(),umsatzart:'alle',search:''};
+  activePresetId=null;
   document.getElementById('f-preset').value='laufendesJahr';
   document.getElementById('date-range-group').style.display='none';
   document.getElementById('f-date-from').value='';
   document.getElementById('f-date-to').value='';
   document.getElementById('f-umsatzart').value='alle';
   document.getElementById('f-search').value='';
-  buildFilters(); applyFilters(); render();
+  buildFilters(); applyFilters(); render(); renderFpBar(); saveActiveFilterState();
 });
+
+document.getElementById('filter-sync-toggle').addEventListener('click',()=>{
+  const form=document.getElementById('filter-sync-form');
+  form.style.display=form.style.display==='none'?'flex':'none';
+});
+document.getElementById('filter-sync-login').addEventListener('click',()=>authenticateFilterSync('login'));
+document.getElementById('filter-sync-reset').addEventListener('click',()=>authenticateFilterSync('reset'));
+document.getElementById('filter-sync-cancel').addEventListener('click',()=>{
+  document.getElementById('filter-sync-form').style.display='none';
+  document.getElementById('filter-sync-password').value='';
+});
+document.getElementById('filter-sync-signout').addEventListener('click',async()=>{
+  try{ await filterSyncAuth.signOut(); }
+  catch(e){ setFilterSyncStatus('Abmelden fehlgeschlagen: '+e.message,true); }
+});
+document.getElementById('filter-sync-password').addEventListener('keydown',e=>{
+  if(e.key==='Enter') authenticateFilterSync('login');
+});
+initializeFilterSync();
 </script>
 </body>
 </html>
